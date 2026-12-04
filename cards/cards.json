@@ -1,0 +1,785 @@
+{
+  "version": 1,
+  "houses": [
+    {
+      "id": "merita",
+      "name": "Mérita",
+      "icon": "../icons/Casa=Mérita.svg"
+    },
+    {
+      "id": "sedula",
+      "name": "Sédula",
+      "icon": "../icons/Casa=Sédula.svg"
+    },
+    {
+      "id": "atima",
+      "name": "Átima",
+      "icon": "../icons/Casa=Átima.svg"
+    },
+    {
+      "id": "vergasta",
+      "name": "Vergasta",
+      "icon": "../icons/Casa=Vergasta.svg"
+    },
+    {
+      "id": "tacita",
+      "name": "Tácita",
+      "icon": "../icons/Casa=Tácita.svg"
+    },
+    {
+      "id": "rebenta",
+      "name": "Rebenta",
+      "icon": "../icons/Casa=Rebenta.svg"
+    }
+  ],
+  "types": [
+    {
+      "id": "alcance",
+      "name": "Range",
+      "icon": "../icons/Property 1=Alcance.svg"
+    },
+    {
+      "id": "artefato",
+      "name": "Artifact",
+      "icon": "../icons/Property 1=Artefato.svg"
+    },
+    {
+      "id": "atordoamento",
+      "name": "Stun",
+      "icon": "../icons/Property 1=Atordoamento.svg"
+    },
+    {
+      "id": "aura",
+      "name": "Aura",
+      "icon": "../icons/Property 1=Aura.svg"
+    },
+    {
+      "id": "cegueira",
+      "name": "Blind",
+      "icon": "../icons/Property 1=Cegueira.svg"
+    },
+    {
+      "id": "core",
+      "name": "Core",
+      "icon": "../icons/Property 1=Core.svg"
+    },
+    {
+      "id": "empurrao",
+      "name": "Push",
+      "icon": "../icons/Property 1=Empurrão.svg"
+    },
+    {
+      "id": "medo",
+      "name": "Fear",
+      "icon": "../icons/Property 1=Medo.svg"
+    },
+    {
+      "id": "teletransportar",
+      "name": "Blink",
+      "icon": "../icons/Property 1=Teletransportar.svg"
+    }
+  ],
+  "cards": [
+    {
+      "id": "001",
+      "name": "Armatomata",
+      "house": "sedula",
+      "attack": 2,
+      "defense": 4,
+      "movement": 1,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "If my defense's equals attacker's attack, I reflect damage to attacker's core.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "002",
+      "name": "Malgora",
+      "house": "sedula",
+      "attack": 1,
+      "defense": 3,
+      "movement": 1,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "003",
+      "name": "Látema",
+      "house": "sedula",
+      "attack": 2,
+      "defense": 3,
+      "movement": 1,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "004",
+      "name": "Brilhofusco",
+      "house": "sedula",
+      "attack": 2,
+      "defense": 4,
+      "movement": 1,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Until next turn, I'm the target of all adversaries.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "005",
+      "name": "Modulata",
+      "house": "sedula",
+      "attack": 1,
+      "defense": 3,
+      "movement": 1,
+      "type1": "artefato",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "+1 or -1 to my Defense.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "006",
+      "name": "Nefir",
+      "house": "sedula",
+      "attack": 2,
+      "defense": 4,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "007",
+      "name": "Comandalto",
+      "house": "sedula",
+      "attack": 2,
+      "defense": 2,
+      "movement": 2,
+      "type1": "alcance",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "I pull a target within Range 4 to an adjacent space. Ignores obstacles.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "008",
+      "name": "Galano",
+      "house": "sedula",
+      "attack": 3,
+      "defense": 4,
+      "movement": 1,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "009",
+      "name": "Saltorque",
+      "house": "sedula",
+      "attack": 3,
+      "defense": 3,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "I leap to a space adjacent to a target. My next attack stuns.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "010",
+      "name": "Bal Belzar",
+      "house": "sedula",
+      "attack": 3,
+      "defense": 5,
+      "movement": 1,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "011",
+      "name": "Kazgano",
+      "house": "sedula",
+      "attack": 1,
+      "defense": 5,
+      "movement": 0,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "012",
+      "name": "Repelira",
+      "house": "sedula",
+      "attack": 4,
+      "defense": 2,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "I push the adjacent target 3 tiles. If it collides with an obstacle, it is stunned.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "013",
+      "name": "Refecerta",
+      "house": "sedula",
+      "attack": 0,
+      "defense": 6,
+      "movement": 0,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Purify 2 Miasmas in hand then discard the hand.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "014",
+      "name": "Protejusta",
+      "house": "sedula",
+      "attack": 4,
+      "defense": 4,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Until next turn. +1 or -1 to a Defense.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "015",
+      "name": "Maltora",
+      "house": "sedula",
+      "attack": 3,
+      "defense": 5,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Armatomata"
+    },
+    {
+      "id": "016",
+      "name": "Astruca",
+      "house": "atima",
+      "attack": 1,
+      "defense": 1,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Move the top discard card to your sleeve pile as a token. Add the number of tokens to your next standard action, then discard the sleeve.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "017",
+      "name": "Autopulta",
+      "house": "atima",
+      "attack": 1,
+      "defense": 0,
+      "movement": 3,
+      "type1": "artefato",
+      "type2": "alcance",
+      "type3": "",
+      "type4": "",
+      "description": "Attack has Reach 3.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "018",
+      "name": "Sulkano",
+      "house": "atima",
+      "attack": 1,
+      "defense": 0,
+      "movement": 3,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "019",
+      "name": "Treflexo",
+      "house": "atima",
+      "attack": 1,
+      "defense": 1,
+      "movement": 3,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "I become untargetable until next turn.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "020",
+      "name": "Vendal",
+      "house": "atima",
+      "attack": 2,
+      "defense": 1,
+      "movement": 3,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "021",
+      "name": "Korvaxo",
+      "house": "atima",
+      "attack": 2,
+      "defense": 1,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "022",
+      "name": "Bestilhaço",
+      "house": "atima",
+      "attack": 2,
+      "defense": 0,
+      "movement": 4,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Splits the damage equally among the target and adjacent enemies.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "023",
+      "name": "Dul Drazul",
+      "house": "atima",
+      "attack": 1,
+      "defense": 1,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "024",
+      "name": "Balastra",
+      "house": "atima",
+      "attack": 3,
+      "defense": 1,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Deals full damage to the target and adjacent enemies. Generates 2 Miasmas.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "025",
+      "name": "Talgar",
+      "house": "atima",
+      "attack": 2,
+      "defense": 2,
+      "movement": 3,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "026",
+      "name": "Gorvake",
+      "house": "atima",
+      "attack": 0,
+      "defense": 0,
+      "movement": 5,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "027",
+      "name": "Arcoléguas",
+      "house": "atima",
+      "attack": 3,
+      "defense": 1,
+      "movement": 1,
+      "type1": "alcance",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "Attack has Reach 5.",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "028",
+      "name": "Zekara",
+      "house": "atima",
+      "attack": 2,
+      "defense": 2,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "029",
+      "name": "Morgula",
+      "house": "atima",
+      "attack": 3,
+      "defense": 2,
+      "movement": 2,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    },
+    {
+      "id": "030",
+      "name": "Valtora",
+      "house": "atima",
+      "attack": 2,
+      "defense": 1,
+      "movement": 4,
+      "type1": "",
+      "type2": "",
+      "type3": "",
+      "type4": "",
+      "description": "",
+      "logic": "",
+      "illustration": "",
+      "starterDeck": "Astruca"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "estela",
+      "name": "Estela",
+      "house": "rebenta",
+      "armor": {
+        "front": 4,
+        "frontRight": 5,
+        "backRight": 6,
+        "back": 5,
+        "backLeft": 6,
+        "frontLeft": 5
+      },
+      "core": 80,
+      "ai": [
+        {
+          "id": "001",
+          "copies": 3,
+          "attack": 2,
+          "sides": [
+            "front",
+            "frontRight",
+            "backRight",
+            "back",
+            "backLeft",
+            "frontLeft"
+          ],
+          "moveDir": "front",
+          "range": 8,
+          "movement": 3,
+          "actions": [
+            {
+              "type": "target",
+              "target": "farthest"
+            },
+            {
+              "type": "move"
+            },
+            {
+              "type": "attack"
+            },
+            {
+              "type": "effect",
+              "text": "Generate 1 crystal in the space adjacent to each hit target.",
+              "logic": [
+                "crystalAdjacentHit"
+              ]
+            }
+          ],
+          "players": 2,
+          "draw": 3
+        },
+        {
+          "id": "002",
+          "copies": 1,
+          "attack": 7,
+          "sides": [
+            "front"
+          ],
+          "moveDir": "",
+          "range": 1,
+          "movement": 0,
+          "actions": [
+            {
+              "type": "target",
+              "target": "closest"
+            },
+            {
+              "type": "attack"
+            },
+            {
+              "type": "effect",
+              "text": "Targets hit are pushed back 1 space. Generate 1 crystal in each space my attack is directed at.",
+              "logic": [
+                "push1",
+                "crystalAttacked"
+              ]
+            }
+          ],
+          "players": 2,
+          "draw": 3
+        },
+        {
+          "id": "003",
+          "copies": 1,
+          "attack": 4,
+          "sides": [
+            "frontLeft",
+            "front",
+            "frontRight"
+          ],
+          "moveDir": "back",
+          "range": 3,
+          "movement": 3,
+          "actions": [
+            {
+              "type": "target",
+              "target": "closest"
+            },
+            {
+              "type": "attack"
+            },
+            {
+              "type": "move"
+            },
+            {
+              "type": "effect",
+              "text": "Generate 1 crystal in each space my attack is directed at.",
+              "logic": [
+                "crystalAttacked"
+              ]
+            }
+          ],
+          "players": 2,
+          "draw": 3
+        },
+        {
+          "id": "004",
+          "copies": 2,
+          "attack": 9,
+          "sides": [
+            "frontLeft",
+            "front",
+            "frontRight"
+          ],
+          "moveDir": "back",
+          "range": 1,
+          "movement": 1,
+          "actions": [
+            {
+              "type": "target",
+              "target": "closest"
+            },
+            {
+              "type": "attack"
+            },
+            {
+              "type": "move"
+            },
+            {
+              "type": "effect",
+              "text": "Generate 1 crystal in each space my attack is directed at.",
+              "logic": [
+                "crystalAttacked"
+              ]
+            }
+          ],
+          "players": 2,
+          "draw": 3
+        },
+        {
+          "id": "005",
+          "copies": 1,
+          "attack": "X",
+          "sides": [
+            "front"
+          ],
+          "moveDir": "front",
+          "range": 1,
+          "movement": 3,
+          "actions": [
+            {
+              "type": "target",
+              "target": "closest"
+            },
+            {
+              "type": "move"
+            },
+            {
+              "type": "attack"
+            },
+            {
+              "type": "effect",
+              "text": "I deal damage equal to X, where X is the number of crystals on the board.",
+              "logic": []
+            }
+          ],
+          "players": 3,
+          "draw": 4
+        },
+        {
+          "id": "006",
+          "copies": 1,
+          "attack": 2,
+          "sides": [
+            "front",
+            "frontRight",
+            "backRight",
+            "back",
+            "backLeft",
+            "frontLeft"
+          ],
+          "moveDir": "",
+          "range": 8,
+          "movement": 0,
+          "actions": [
+            {
+              "type": "target",
+              "target": "farthest"
+            },
+            {
+              "type": "move"
+            },
+            {
+              "type": "attack"
+            },
+            {
+              "type": "effect",
+              "text": "Generate 1 crystal in the space adjacent to each hit target. The target loses their turn.",
+              "logic": [
+                "crystalAdjacentHit",
+                "loseTurn"
+              ]
+            }
+          ],
+          "players": 2,
+          "draw": 3
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Triumph · Card Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@500;600;700&family=Grenze+Gotisch:wght@700;900&family=Saira+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08070b; --panel:#0e0c13; --panel2:#15121c; --line:#2a2336; --line2:#3a3050;
+  --accent:#6E55A0; --accent2:#8f78c4; --text:#e8e4f0; --dim:#8c859b; --warn:#e0a84a; --bad:#d9536a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.35 "Saira Condensed",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ---------- app chrome ---------- */
+.app{display:grid;grid-template-columns:1fr clamp(360px,44vw,600px);grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:#000}
+header h1{font:900 26px/1 "Grenze Gotisch",serif;margin:0 14px 0 0;letter-spacing:.02em}
+header h1 span{color:var(--accent2)}
+.btn{background:transparent;border:1px solid var(--line2);border-radius:6px;padding:5px 12px;color:var(--text);white-space:nowrap}
+.btn:hover{border-color:var(--accent2);background:#1a1525}
+.btn.primary{background:var(--accent);border-color:var(--accent)}
+.btn.primary:hover{background:#7d64b0}
+.btn.danger:hover{border-color:var(--bad);color:#ffb3c0}
+.btn:disabled{opacity:.4;cursor:default}
+.spacer{flex:1}
+.status{color:var(--dim);font-size:14px;min-width:160px;text-align:right}
+.status.dirty{color:var(--warn)}
+.status.err{color:var(--bad)}
+
+/* roster */
+.roster{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line)}
+.roster-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.roster-bar input,.roster-bar select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+.roster-bar input{width:200px;min-width:0;flex:0 1 auto}
+.roster-bar .count{color:var(--dim);margin-left:auto}
+.roster-bar label{display:flex;align-items:center;gap:6px;color:var(--dim)}
+.grid{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,180px),1fr));gap:18px;align-content:start}
+.slot{position:relative;cursor:pointer;border-radius:10px;outline:2px solid transparent;outline-offset:3px;transition:outline-color .12s, transform .12s}
+.slot:hover{transform:translateY(-2px);outline-color:var(--line2)}
+.slot.sel{outline-color:var(--accent2)}
+.slot .badge{position:absolute;top:-7px;right:-7px;background:var(--warn);color:#000;font-weight:600;font-size:12px;border-radius:9px;padding:0 6px;z-index:2}
+.empty{color:var(--dim);padding:40px;text-align:center;grid-column:1/-1}
+
+/* inspector */
+.inspector{container:insp/inline-size;overflow:auto;background:var(--panel);display:flex;flex-direction:column}
+.insp-top{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:18px;padding:16px;border-bottom:1px solid var(--line)}
+.insp-top .meta h2{font:900 30px/1 "Grenze Gotisch",serif;margin:2px 0 4px}
+.insp-top .meta .sub{color:var(--dim);margin-bottom:12px}
+.insp-actions{display:flex;flex-wrap:wrap;gap:6px}
+.warnings{margin-top:12px;display:flex;flex-direction:column;gap:4px}
+.warnings div{color:var(--warn);font-size:14px}
+.warnings div::before{content:"⚠ "}
+form{padding:6px 16px 24px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 4px}
+fieldset:first-child{border-top:0}
+legend{font:700 13px "Saira Condensed";letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);padding:0 0 6px}
+.row{display:grid;gap:10px;margin-bottom:10px}
+.r2{grid-template-columns:110px 1fr}
+.r3{grid-template-columns:repeat(3,1fr)}
+.r4{grid-template-columns:repeat(4,1fr)}
+@container insp (max-width:480px){.r4{grid-template-columns:repeat(2,1fr)}.r3{grid-template-columns:1fr 1fr 1fr}}
+.f{display:flex;flex-direction:column;gap:3px}
+.f>span{font-size:13px;color:var(--dim)}
+.f input,.f select,.f textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;width:100%}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--accent2)}
+.f input.bad,.f select.bad{border-color:var(--warn)}
+.f textarea{resize:vertical;min-height:84px}
+textarea.code{font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;min-height:120px;tab-size:2;white-space:pre}
+.stat{display:flex;align-items:center;gap:8px}
+.stat .ico{width:34px;height:34px;margin:-6px -4px -6px -6px}  /* Figma stat/type icons sit in a 44 box with ~40% padding */
+.picker{display:flex;flex-wrap:wrap;gap:6px}
+.pick{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 10px 4px 6px}
+.pick .ico{width:22px;height:22px}
+.pick.on{border-color:var(--accent2);background:#1e1730}
+.typesel{display:flex;flex-direction:column;gap:4px}
+.typesel .ic{height:54px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;background:var(--bg)}
+.typesel .ic{overflow:hidden}
+.typesel .ic .ico{width:66px;height:66px}
+.typesel .ic.dup{border-color:var(--warn)}
+.illu{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.illu .thumb{width:96px;height:162px;border:1px dashed var(--line2);border-radius:6px;background:var(--bg) center/cover no-repeat;display:grid;place-items:center;color:var(--dim);font-size:12px}
+.illu .btns{display:flex;gap:6px;margin-top:8px}
+.hint{color:var(--dim);font-size:13px}
+.noselect{padding:40px;color:var(--dim);text-align:center}
+
+/* modal */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:0;width:560px;max-height:80vh}
+dialog::backdrop{background:#000a}
+dialog h3{font:900 24px "Grenze Gotisch";margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+.types-list{padding:10px 16px;overflow:auto;max-height:55vh;display:flex;flex-direction:column;gap:6px}
+.trow{display:grid;grid-template-columns:44px 1fr 130px auto auto;gap:8px;align-items:center}
+.trow .ic{width:44px;height:44px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;background:var(--bg)}
+.trow .ic{overflow:hidden}
+.trow .ic .ico{width:52px;height:52px}
+.trow input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+.trow .id{color:var(--dim);font-size:13px}
+.dfoot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:#fff;padding:8px 16px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+.ico{display:inline-block;flex:none;background:currentColor;-webkit-mask:var(--src) center/contain no-repeat;mask:var(--src) center/contain no-repeat}
+
+/* ---------- the card (design units: 758 × 1278, like the reference) ---------- */
+.card-wrap{container-type:inline-size;width:100%}
+.card{--u:calc(100cqw / 758);position:relative;width:100%;aspect-ratio:758/1278;background:#1c1c1c;border-radius:calc(var(--u)*28);overflow:hidden;
+  font-family:"Fira Sans Extra Condensed",sans-serif;color:#000;user-select:none}
+.card .face{position:absolute;inset:calc(var(--u)*14) calc(var(--u)*14) calc(var(--u)*12);background:#fff;border-radius:calc(var(--u)*22);overflow:hidden}
+.card .art{position:absolute;inset:0;background:center/cover no-repeat}
+.card .stats{position:absolute;left:calc(var(--u)*56);top:calc(var(--u)*50);display:flex;flex-direction:column;gap:calc(var(--u)*10)}
+.card .st{display:flex;align-items:center;height:calc(var(--u)*104)}
+.card .st b{font-weight:700;font-size:calc(var(--u)*138);line-height:1;width:calc(var(--u)*68);text-align:left;letter-spacing:-.02em}
+.card .st .ico{width:calc(var(--u)*116);height:calc(var(--u)*116);margin:0 calc(var(--u)*-24) 0 calc(var(--u)*-20)}  /* glyph ≈ 66 units */
+.card .types{position:absolute;left:calc(var(--u)*58);align-items:center;top:calc(var(--u)*790);display:flex;gap:calc(var(--u)*30)}
+.card .types .ico{width:calc(var(--u)*160);height:calc(var(--u)*160);margin:calc(var(--u)*-34)}  /* glyph ≈ 92 units */
+.card .desc{position:absolute;left:calc(var(--u)*66);width:calc(var(--u)*570);top:calc(var(--u)*918);height:calc(var(--u)*160);
+  font-weight:600;font-size:calc(var(--u)*48);line-height:1.08;display:flex;align-items:flex-end;overflow:hidden}
+.card .desc p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.card .divider{position:absolute;left:calc(var(--u)*48);width:calc(var(--u)*636);top:calc(var(--u)*1084);height:calc(var(--u)*14)}
+.card .foot{position:absolute;left:0;right:0;top:calc(var(--u)*1108);height:calc(var(--u)*120);display:flex;align-items:center}
+.card .name{position:absolute;left:calc(var(--u)*80);right:calc(var(--u)*150);text-align:center;font-weight:700;font-size:calc(var(--u)*58);
+  letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.card .house{display:block;position:absolute;right:calc(var(--u)*52);width:calc(var(--u)*80);height:calc(var(--u)*80)}
+/* ---------- boss mode ---------- */
+.tabs{display:flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden;margin-right:6px}
+.tabs button{background:transparent;border:0;padding:5px 14px;color:var(--dim)}
+.tabs button.on{background:var(--accent);color:#fff}
+body.boss .magic-only{display:none!important}
+body:not(.boss) .boss-only{display:none!important}
+.aicv{display:block;width:100%;height:auto;aspect-ratio:758/1278;border-radius:calc(100% * 28 / 758) / calc(100% * 28 / 1278)}
+.ai-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ai-pair .lbl{font-size:12px;color:var(--dim);text-align:center;margin-top:3px}
+.slot .copies{position:absolute;left:-7px;top:-7px;background:var(--accent);color:#fff;font-weight:600;font-size:12px;border-radius:9px;padding:0 7px;z-index:2}
+.bosstile{aspect-ratio:758/1278;border:1px solid var(--line2);border-radius:10px;background:radial-gradient(circle at 50% 40%,#241a33,#08070b 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center}
+.bosstile b{font:900 calc(var(--cw,180px) * .17)/1 "Grenze Gotisch",serif}
+.bosstile small{color:var(--dim)}
+.bosstile .arm{font-size:13px;color:var(--accent2)}
+.dia{display:block;width:240px;max-width:100%;margin:2px auto 0;user-select:none}
+.dia .hx{cursor:pointer}
+.dia .hx path{fill:var(--bg);stroke:var(--line2);stroke-width:3}
+.dia .hx:hover path{stroke:var(--accent2)}
+.dia .hx.on path{fill:#e8e4f0;stroke:#e8e4f0}
+.dia .hx .ar{fill:none}
+.dia .hx.on .ar{fill:#000}
+.dia .mv{cursor:pointer}
+.dia .mv path{fill:var(--line2)}
+.dia .mv:hover path{fill:var(--accent2)}
+.dia .mv.on path{fill:var(--warn)}
+.acts{display:flex;flex-direction:column;gap:8px}
+.act{display:grid;grid-template-columns:22px 170px 1fr auto;gap:6px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px}
+.act .n{color:var(--dim);padding-top:6px;text-align:right}
+.act select,.act textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+.act textarea{resize:vertical;min-height:34px;font-size:14px}
+.act .mini{display:flex;gap:3px}
+.act .mini button{background:transparent;border:1px solid var(--line);border-radius:5px;width:26px;height:28px;padding:0;color:var(--dim)}
+.act .mini button:hover{border-color:var(--accent2);color:var(--text)}
+.act .logic{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim)}
+.act .logic label{display:flex;gap:5px;align-items:center}
+.armor{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card .idtag{position:absolute;right:calc(var(--u)*40);top:calc(var(--u)*30);font-weight:600;font-size:calc(var(--u)*30);color:#0005;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Triumph <span>·</span> Card Editor</h1>
+    <div class="tabs"><button id="tMagic" class="on">Magic cards</button><button id="tBoss">Boss AI</button></div>
+    <button class="btn primary" id="bNew" title="N">+ New card</button>
+    <button class="btn boss-only" id="bNewBoss">+ New boss</button>
+    <button class="btn" id="bCopy" title="Copy the whole deck as JSON">Copy JSON</button>
+    <button class="btn magic-only" id="bTypes">Types…</button>
+    <button class="btn" id="bReload" title="Reload cards.json from disk">Reload</button>
+    <span class="spacer"></span>
+    <span class="status" id="status"></span>
+    <button class="btn primary" id="bSave" title="⌘S">Save</button>
+  </header>
+
+  <section class="roster">
+    <div class="roster-bar">
+      <input id="q" class="magic-only" placeholder="Search name, ID, text…">
+      <select id="fHouse" class="magic-only"><option value="">All houses</option></select>
+      <select id="fDeck" class="magic-only"><option value="">All decks</option></select>
+      <select id="fBoss" class="boss-only"></select>
+      <label>Size <input type="range" id="zoom" min="120" max="340" value="180" style="width:110px;padding:0"></label>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="inspector" id="insp"></aside>
+</div>
+
+<dialog id="dTypes">
+  <h3>Types</h3>
+  <div class="types-list" id="typesList"></div>
+  <div class="dfoot">
+    <button class="btn" id="bAddType">+ Add type</button>
+    <span class="spacer"></span>
+    <button class="btn primary" id="bCloseTypes">Done</button>
+  </div>
+</dialog>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="bossai.js"></script>
+<div class="toast" id="toast"></div>
+
+<script>
+const ICONS = '../icons/';  // shared icon folder (exported from Figma) at the project root
+const STAT_ICONS = { attack:ICONS + 'Attack.svg', defense:ICONS + 'Defense.svg', movement:ICONS + 'Movement.svg' };
+// icons are drawn as CSS masks so they take the surrounding text colour, whatever colour the SVG was exported in
+const ico = (src, label = '', cls = '') => src ? `<i class="ico ${cls}" role="img" aria-label="${esc(label)}" title="${esc(label)}" style="--src:url('${encodeURI(src).replace(/'/g, '%27')}')"></i>` : '';
+const TYPE_KEYS = ['type1','type2','type3','type4'];
+const DIVIDER = `<svg class="divider" viewBox="0 0 636 14" preserveAspectRatio="none"><path d="M0 8 C40 6 80 5.2 160 4.6 C300 3.6 420 3.4 540 4.8 C590 5.4 620 6.4 636 7.6 C620 8.4 590 9 540 9.2 C420 10.2 300 10 160 9.4 C80 9 40 8.6 0 8Z" fill="#000"/></svg>`;
+
+let deck = { version:1, houses:[], types:[], cards:[], bosses:[] };
+let sel = null;            // index into deck.cards
+let dirty = false;
+let serverOK = true;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const house = id => deck.houses.find(h => h.id === id);
+const type = id => deck.types.find(t => t.id === id);
+const blankCard = id => ({ id, name:'', house:deck.houses[0]?.id || '', attack:0, defense:0, movement:0,
+  type1:'', type2:'', type3:'', type4:'', description:'', logic:'', illustration:'', starterDeck:'' });
+const pad = v => { const n = parseInt(v, 10); return isNaN(n) ? '' : String(Math.max(0, Math.min(999, n))).padStart(3, '0'); };
+
+/* ---------------- load / save ---------------- */
+async function load() {
+  try {
+    const r = await fetch('cards.json', { cache:'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    deck = await r.json();
+    deck.houses ??= []; deck.types ??= []; deck.cards ??= []; deck.bosses ??= [];
+    deck.cards.forEach(normalize);
+    deck.bosses.forEach(normalizeBoss);
+    if (bsel >= deck.bosses.length) bsel = 0;
+    if (asel >= (deck.bosses[bsel]?.ai.length ?? 0)) asel = -1;
+    sortCards();
+    setDirty(false);
+    if (sel != null && sel >= deck.cards.length) sel = null;
+    if (sel == null && deck.cards.length) sel = 0;
+    buildFilters(); renderAll();
+  } catch (e) { status('Could not load cards.json — ' + e.message, 'err'); }
+}
+function normalize(c) {
+  const b = blankCard(c.id ?? '');
+  for (const k in b) if (c[k] == null) c[k] = b[k];
+  c.id = pad(c.id);
+}
+function sortCards() {
+  const cur = deck.cards[sel];
+  deck.cards.sort((a, b) => (a.id || '999').localeCompare(b.id || '999') || a.name.localeCompare(b.name));
+  if (cur) sel = deck.cards.indexOf(cur);
+}
+function deckJSON() { return JSON.stringify(deck, null, 2) + '\n'; }
+
+async function save() {
+  sortCards();
+  try {
+    const r = await fetch('api/cards', { method:'PUT', headers:{'Content-Type':'application/json'}, body:deckJSON() });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+    serverOK = true; setDirty(false); toast('Saved cards.json'); renderAll();
+  } catch (e) {
+    serverOK = false;
+    status('Save failed — run python3 cards/server.py (downloaded a copy instead)', 'err');
+    download('cards.json', deckJSON());
+  }
+}
+function download(name, text) {
+  const a = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([text], {type:'application/json'})), download:name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function upload(file, path) {
+  const r = await fetch('api/upload?path=' + encodeURIComponent(path), { method:'POST', body:file });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  return (await r.json()).path;
+}
+function setDirty(d) { dirty = d; status(d ? '● Unsaved changes' : `${deck.cards.length} cards · ${deck.bosses.reduce((t, b) => t + AI.expand(b.ai).length, 0)} boss AI cards · saved`, d ? 'dirty' : ''); }
+function status(t, cls = '') { const s = $('#status'); s.textContent = t; s.className = 'status ' + cls; }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600); }
+function changed() { setDirty(true); }
+
+/* ---------------- validation ---------------- */
+function issues(c) {
+  const out = [];
+  if (!/^\d{3}$/.test(c.id)) out.push('ID must be three digits (000–999).');
+  else if (deck.cards.some(o => o !== c && o.id === c.id)) out.push(`ID ${c.id} is used by another card.`);
+  if (!c.name.trim()) out.push('Card has no name.');
+  if (!house(c.house)) out.push('No house selected.');
+  const ts = TYPE_KEYS.map(k => c[k]).filter(Boolean);
+  const dups = [...new Set(ts.filter((t, i) => ts.indexOf(t) !== i))];
+  if (dups.length) out.push(`Type icons repeat: ${dups.map(d => type(d)?.name || d).join(', ')}.`);
+  TYPE_KEYS.forEach(k => { if (c[k] && !type(c[k])) out.push(`${k}: unknown type "${c[k]}".`); });
+  return out;
+}
+
+/* ---------------- card rendering ---------------- */
+function cardHTML(c) {
+  const h = house(c.house);
+  const stat = (k) => (c[k] === '' || c[k] == null) ? '' :
+    `<div class="st"><b>${esc(c[k])}</b>${ico(STAT_ICONS[k], k)}</div>`;
+  const types = TYPE_KEYS.map(k => type(c[k])).filter(Boolean)
+    .map(t => ico(t.icon, t.name)).join('');
+  const hasDesc = c.description.trim() !== '';
+  return `<div class="card-wrap"><div class="card"><div class="face">
+    ${c.illustration ? `<div class="art" style="background-image:url('${esc(c.illustration)}')"></div>` : ''}
+    <div class="stats">${stat('attack')}${stat('defense')}${stat('movement')}</div>
+    <div class="types">${types}</div>
+    ${hasDesc ? `<div class="desc"><p>${esc(c.description)}</p></div>${DIVIDER}` : ''}
+    <div class="foot"><div class="name">${esc(c.name)}</div>${h ? ico(h.icon, h.name, 'house') : ''}</div>
+  </div></div></div>`;
+}
+// shrink description / name until they fit their boxes
+function fit(root) {
+  root.querySelectorAll('.card').forEach(card => {
+    const desc = card.querySelector('.desc'), p = desc?.querySelector('p');
+    if (p) { let s = 48; p.style.fontSize = ''; while (p.scrollHeight > desc.clientHeight + 1 && s > 22) { s -= 2; p.style.fontSize = `calc(var(--u)*${s})`; } }
+    const n = card.querySelector('.name');
+    if (n) { let s = 58; n.style.fontSize = ''; while (n.scrollWidth > n.clientWidth + 1 && s > 26) { s -= 2; n.style.fontSize = `calc(var(--u)*${s})`; } }
+  });
+}
+
+/* ---------------- roster ---------------- */
+function buildFilters() {
+  const f = $('#fHouse'), v = f.value;
+  f.innerHTML = '<option value="">All houses</option>' + deck.houses.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('');
+  f.value = v;
+  const d = $('#fDeck'), dv = d.value;
+  d.innerHTML = '<option value="">All decks</option><option value="-">No starter deck</option>' + starterDecks().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  d.value = starterDecks().includes(dv) || dv === '-' ? dv : '';
+}
+const starterDecks = () => [...new Set(deck.cards.map(c => c.starterDeck.trim()).filter(Boolean))].sort();
+function visible() {
+  const q = $('#q').value.trim().toLowerCase(), h = $('#fHouse').value, dk = $('#fDeck').value;
+  return deck.cards.map((c, i) => [c, i]).filter(([c]) =>
+    (!h || c.house === h) &&
+    (!dk || (dk === '-' ? !c.starterDeck.trim() : c.starterDeck.trim() === dk)) &&
+    (!q || [c.id, c.name, c.description, c.starterDeck, house(c.house)?.name, ...TYPE_KEYS.map(k => type(c[k])?.name)].join(' ').toLowerCase().includes(q)));
+}
+function renderRoster() {
+  const g = $('#grid'), list = visible();
+  $('#count').textContent = `${list.length} / ${deck.cards.length}`;
+  if (!list.length) { g.innerHTML = `<div class="empty">${deck.cards.length ? 'No cards match.' : 'No cards yet — press “+ New card”.'}</div>`; return; }
+  g.innerHTML = list.map(([c, i]) => {
+    const n = issues(c).length;
+    return `<div class="slot ${i === sel ? 'sel' : ''}" data-i="${i}" title="${esc(c.id)} · ${esc(c.name)}">${n ? `<span class="badge">${n}</span>` : ''}${cardHTML(c)}</div>`;
+  }).join('');
+  fit(g);
+}
+function renderSlot(i) {
+  const s = $(`#grid .slot[data-i="${i}"]`); if (!s) return;
+  const n = issues(deck.cards[i]).length;
+  s.innerHTML = (n ? `<span class="badge">${n}</span>` : '') + cardHTML(deck.cards[i]); fit(s);
+}
+
+/* ---------------- inspector ---------------- */
+function renderInspector() {
+  const el = $('#insp'), c = deck.cards[sel];
+  if (!c) { el.innerHTML = `<div class="noselect">Select a card in the roster to inspect and edit it.</div>`; return; }
+  const opt = (list, v) => `<option value="">—</option>` + list.map(x => `<option value="${esc(x.id)}" ${x.id === v ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  el.innerHTML = `
+    <div class="insp-top">
+      <div id="preview">${cardHTML(c)}</div>
+      <div class="meta">
+        <h2 id="mName">${esc(c.name || 'Untitled')}</h2>
+        <div class="sub" id="mSub">#${esc(c.id)} · ${esc(house(c.house)?.name || 'No house')}${c.starterDeck ? ' · ' + esc(c.starterDeck) : ''}</div>
+        <div class="insp-actions">
+          <button class="btn" data-act="copy">Copy card JSON</button>
+          <button class="btn" data-act="dup">Duplicate</button>
+          <button class="btn danger" data-act="del">Delete</button>
+        </div>
+        <div class="warnings" id="warn"></div>
+      </div>
+    </div>
+    <form autocomplete="off" onsubmit="return false">
+      <fieldset><legend>Identity</legend>
+        <div class="row r2">
+          <label class="f"><span>Number (ID)</span><input name="id" value="${esc(c.id)}" maxlength="3" inputmode="numeric"></label>
+          <label class="f"><span>Name</span><input name="name" value="${esc(c.name)}"></label>
+        </div>
+        <label class="f" style="margin-bottom:10px"><span>Awake starter deck (empty = not in any starter deck)</span>
+          <input name="starterDeck" list="deckList" value="${esc(c.starterDeck)}" placeholder="e.g. Mérita Starter">
+          <datalist id="deckList">${starterDecks().map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+        <div class="f"><span>House</span><div class="picker" id="housePick">${deck.houses.map(h =>
+          `<button type="button" class="pick ${h.id === c.house ? 'on' : ''}" data-house="${h.id}">${ico(h.icon)}${esc(h.name)}</button>`).join('')}</div></div>
+      </fieldset>
+      <fieldset><legend>Stats</legend>
+        <div class="row r3">
+          ${['attack','defense','movement'].map(k => `<label class="f"><span class="stat">${ico(STAT_ICONS[k])}${k[0].toUpperCase() + k.slice(1)}</span>
+            <input name="${k}" type="number" min="0" max="99" value="${esc(c[k])}"></label>`).join('')}
+        </div>
+      </fieldset>
+      <fieldset><legend>Types</legend>
+        <div class="row r4">
+          ${TYPE_KEYS.map((k, i) => `<label class="f typesel"><span>Type ${i + 1}</span>
+            <div class="ic" data-ic="${k}">${type(c[k]) ? ico(type(c[k]).icon, type(c[k]).name) : ''}</div>
+            <select name="${k}">${opt(deck.types, c[k])}</select></label>`).join('')}
+        </div>
+        <div class="hint">Icons should never repeat on a card. Manage the list with “Types…”.</div>
+      </fieldset>
+      <fieldset><legend>Ability</legend>
+        <label class="f" style="margin-bottom:10px"><span>Description (player-facing — leave empty for no text and no divider)</span>
+          <textarea name="description" rows="4">${esc(c.description)}</textarea></label>
+        <label class="f"><span>Ability logic (system code — not shown on the card)</span>
+          <textarea name="logic" class="code" spellcheck="false" rows="6">${esc(c.logic)}</textarea></label>
+      </fieldset>
+      <fieldset><legend>Illustration</legend>
+        <div class="illu">
+          <div class="thumb" id="thumb" style="${c.illustration ? `background-image:url('${esc(c.illustration)}')` : ''}">${c.illustration ? '' : 'none'}</div>
+          <div>
+            <label class="f"><span>Image path (relative to cards/)</span><input name="illustration" value="${esc(c.illustration)}" placeholder="assets/illustrations/001.png"></label>
+            <div class="btns">
+              <button type="button" class="btn" data-act="upload">Upload image…</button>
+              <button type="button" class="btn" data-act="clearArt">Remove</button>
+            </div>
+            <div class="hint" style="margin-top:6px">Uploads are saved to <code>cards/assets/illustrations/</code>. Drawn full-bleed behind the card.</div>
+          </div>
+        </div>
+      </fieldset>
+    </form>`;
+  fit(el); updateMeta();
+}
+function updateMeta() {
+  const c = deck.cards[sel]; if (!c) return;
+  const pv = $('#preview'); pv.innerHTML = cardHTML(c); fit(pv);
+  $('#mName').textContent = c.name || 'Untitled';
+  $('#mSub').textContent = `#${c.id} · ${house(c.house)?.name || 'No house'}${c.starterDeck ? ' · ' + c.starterDeck : ''}`;
+  $('#warn').innerHTML = issues(c).map(w => `<div>${esc(w)}</div>`).join('');
+  const f = $('#insp form');
+  f.id.classList.toggle('bad', issues(c).some(w => w.startsWith('ID')));
+  const ts = TYPE_KEYS.map(k => c[k]);
+  TYPE_KEYS.forEach((k, i) => {
+    const ic = f.querySelector(`[data-ic="${k}"]`), t = type(c[k]);
+    ic.innerHTML = t ? ico(t.icon, t.name) : '';
+    ic.classList.toggle('dup', !!c[k] && ts.indexOf(c[k]) !== i || !!c[k] && ts.lastIndexOf(c[k]) !== i);
+  });
+  renderSlot(sel);
+}
+function renderAll() { if (mode === 'boss') { renderBossRoster(); renderBossInspector(); } else { renderRoster(); renderInspector(); } }
+
+function select(i) {
+  sel = i;
+  document.querySelectorAll('#grid .slot').forEach(s => s.classList.toggle('sel', +s.dataset.i === i));
+  renderInspector();
+}
+function nextId() {
+  const used = new Set(deck.cards.map(c => c.id));
+  for (let n = 1; n < 1000; n++) { const id = pad(n); if (!used.has(id)) return id; }
+  return '';
+}
+function addCard(c) {
+  deck.cards.push(c); sortCards(); sel = deck.cards.indexOf(c); changed(); renderAll();
+  $(`#grid .slot[data-i="${sel}"]`)?.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  $('#insp input[name=name]')?.focus();
+}
+
+/* ---------------- events ---------------- */
+$('#grid').addEventListener('click', e => { if (mode === 'boss') return; const s = e.target.closest('.slot'); if (s) select(+s.dataset.i); });
+$('#q').addEventListener('input', renderRoster);
+$('#fHouse').addEventListener('change', renderRoster);
+$('#fDeck').addEventListener('change', renderRoster);
+$('#zoom').addEventListener('input', e => { $('#grid').style.setProperty('--cw', e.target.value + 'px'); if (mode !== 'boss') fit($('#grid')); });
+$('#bNew').onclick = () => mode === 'boss' ? addAI() : addCard(blankCard(nextId()));
+$('#bSave').onclick = save;
+$('#bReload').onclick = () => { if (!dirty || confirm('Discard unsaved changes and reload cards.json?')) load(); };
+$('#bCopy').onclick = async () => { await navigator.clipboard.writeText(deckJSON()); toast(`Copied ${deck.cards.length} cards + ${deck.bosses.length} boss(es) as JSON`); };
+
+$('#insp').addEventListener('input', e => {
+  if (mode === 'boss') return bossInput(e);
+  const c = deck.cards[sel], t = e.target; if (!c || !t.name) return;
+  if (['attack','defense','movement'].includes(t.name)) c[t.name] = t.value === '' ? '' : Number(t.value);
+  else if (t.name === 'id') c.id = t.value.replace(/\D/g, '').slice(0, 3);
+  else c[t.name] = t.value;
+  if (t.name === 'illustration') { const th = $('#thumb'); th.style.backgroundImage = t.value ? `url('${t.value}')` : ''; th.textContent = t.value ? '' : 'none'; }
+  changed(); updateMeta();
+});
+$('#insp').addEventListener('change', e => {
+  if (mode === 'boss') return bossChange(e);
+  const c = deck.cards[sel], t = e.target;
+  if (c && t.name === 'id') { c.id = pad(c.id); t.value = c.id; sortCards(); renderAll(); }
+  if (c && t.name === 'starterDeck') { c.starterDeck = c.starterDeck.trim(); t.value = c.starterDeck; buildFilters(); renderRoster(); updateMeta(); }
+});
+$('#insp').addEventListener('click', async e => {
+  if (mode === 'boss') return bossClick(e);
+  const c = deck.cards[sel]; if (!c) return;
+  const hb = e.target.closest('[data-house]');
+  if (hb) { c.house = hb.dataset.house; document.querySelectorAll('#housePick .pick').forEach(p => p.classList.toggle('on', p === hb)); changed(); updateMeta(); return; }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'copy') { await navigator.clipboard.writeText(JSON.stringify(c, null, 2)); toast(`Copied card ${c.id}`); }
+  if (act === 'dup') addCard({ ...structuredClone(c), id:nextId(), name:c.name + ' (copy)' });
+  if (act === 'del' && confirm(`Delete card ${c.id} “${c.name}”? (Not written to disk until you Save.)`)) {
+    deck.cards.splice(sel, 1); sel = deck.cards.length ? Math.min(sel, deck.cards.length - 1) : null; changed(); renderAll();
+  }
+  if (act === 'upload') pickFile(async f => {
+    const ext = (f.name.match(/\.\w+$/)?.[0] || '.png').toLowerCase();
+    const slug = (c.name || 'card').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    try {
+      c.illustration = await upload(f, `assets/illustrations/${c.id}-${slug}${ext}`);
+      changed(); renderInspector(); renderSlot(sel); toast('Illustration uploaded');
+    } catch (err) { status('Upload failed — is cards/server.py running? ' + err.message, 'err'); }
+  });
+  if (act === 'clearArt') { c.illustration = ''; changed(); renderInspector(); }
+});
+function pickFile(cb) { const f = $('#file'); f.value = ''; f.onchange = () => f.files[0] && cb(f.files[0]); f.click(); }
+
+/* types manager */
+function renderTypes() {
+  const used = id => deck.cards.filter(c => TYPE_KEYS.some(k => c[k] === id)).length;
+  $('#typesList').innerHTML = deck.types.map((t, i) => `
+    <div class="trow" data-ti="${i}">
+      <div class="ic">${ico(t.icon, t.name)}</div>
+      <input data-k="name" value="${esc(t.name)}">
+      <span class="id">id: ${esc(t.id)} · ${used(t.id)} cards</span>
+      <button class="btn" data-tact="icon">Icon…</button>
+      <button class="btn danger" data-tact="del">✕</button>
+    </div>`).join('') || '<div class="hint">No types.</div>';
+}
+$('#bTypes').onclick = () => { renderTypes(); $('#dTypes').showModal(); };
+$('#bCloseTypes').onclick = () => { $('#dTypes').close(); renderAll(); };
+$('#bAddType').onclick = () => {
+  const name = prompt('Type name'); if (!name) return;
+  let id = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'type';
+  while (type(id)) id += '-2';
+  deck.types.push({ id, name, icon:'' }); changed(); renderTypes();
+};
+$('#typesList').addEventListener('input', e => {
+  const i = +e.target.closest('[data-ti]').dataset.ti; deck.types[i][e.target.dataset.k] = e.target.value; changed();
+});
+$('#typesList').addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]'); if (!b) return;
+  const t = deck.types[+b.closest('[data-ti]').dataset.ti];
+  if (b.dataset.tact === 'del') {
+    const n = deck.cards.filter(c => TYPE_KEYS.some(k => c[k] === t.id)).length;
+    if (!confirm(`Remove type “${t.name}”?` + (n ? ` It is used on ${n} card(s); those slots will be cleared.` : ''))) return;
+    deck.cards.forEach(c => TYPE_KEYS.forEach(k => { if (c[k] === t.id) c[k] = ''; }));
+    deck.types.splice(deck.types.indexOf(t), 1); changed(); renderTypes();
+  }
+  if (b.dataset.tact === 'icon') pickFile(async f => {
+    const ext = (f.name.match(/\.\w+$/)?.[0] || '.svg').toLowerCase();
+    try { t.icon = await upload(f, `${ICONS}Property 1=${t.name}${ext}`); changed(); renderTypes(); }
+    catch (err) { alert('Upload failed — is cards/server.py running? ' + err.message); }
+  });
+});
+
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); }
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || $('#dTypes').open;
+  if (typing) return;
+  if (e.key === 'n') { e.preventDefault(); $('#bNew').click(); }
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && mode === 'boss') {
+    const b = deck.bosses[bsel]; if (!b) return;
+    selectAI(Math.max(-1, Math.min(b.ai.length - 1, asel + (e.key === 'ArrowRight' ? 1 : -1)))); return;
+  }
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && deck.cards.length) {
+    const vis = visible().map(([, i]) => i), p = vis.indexOf(sel);
+    const n = vis[Math.max(0, Math.min(vis.length - 1, p + (e.key === 'ArrowRight' ? 1 : -1)))];
+    if (n != null) { select(n); $(`#grid .slot[data-i="${n}"]`)?.scrollIntoView({ block:'nearest' }); }
+  }
+});
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('resize', () => { if (mode !== 'boss') { fit($('#grid')); fit($('#insp')); } });
+document.fonts.ready.then(() => { fit($('#grid')); fit($('#insp')); });
+
+
+/* ================================================================
+   Boss AI editor — bosses (armor card data) and their AI cards.
+   Cards are painted by cards/bossai.js, the same painter the game uses.
+   ================================================================ */
+const AI = window.TriunfoBossAI;
+let mode = 'magic';
+let bsel = 0;        // index into deck.bosses
+let asel = -1;       // index into the boss's AI cards (-1 = the boss itself)
+const ARMOR_KEYS = AI.SIDES;
+const ACTION_OPTS = [['target:closest', 'Target the closest'], ['target:farthest', 'Target the farthest'], ['move', 'Move'], ['attack', 'Attack'], ['effect', 'Effect (text)']];
+const actKey = a => a.type === 'target' ? 'target:' + (a.target || 'closest') : a.type;
+function normalizeBoss(b) {
+  b.id ??= ''; b.name ??= ''; b.house ??= ''; b.core ??= 0; b.armor ??= {};
+  ARMOR_KEYS.forEach(k => { b.armor[k] ??= 0; });
+  b.ai ??= [];
+  b.ai.forEach(c => {
+    const bl = AI.blank(c.id ?? '');
+    for (const k in bl) if (c[k] == null) c[k] = bl[k];
+    c.id = pad(c.id);
+    c.actions.forEach(a => { if (a.type === 'effect') { a.text ??= ''; a.logic ??= []; } });
+  });
+  b.ai.sort((x, y) => x.id.localeCompare(y.id));
+}
+const boss = () => deck.bosses[bsel];
+const aiCard = () => boss()?.ai[asel];
+function aiIssues(c, b = boss()) {
+  const out = [];
+  if (!/^\d{3}$/.test(c.id)) out.push('ID must be three digits.');
+  else if (b.ai.some(o => o !== c && o.id === c.id)) out.push(`ID ${c.id} is used by another AI card of ${b.name}.`);
+  if (!(c.attack === 'X' || (c.attack !== '' && !isNaN(+c.attack)))) out.push('Attack must be a number or X.');
+  if (!c.sides.length) out.push('No attack direction.');
+  if (!c.actions.some(a => a.type === 'attack')) out.push('No Attack action.');
+  if (!c.actions.some(a => a.type === 'target')) out.push('No Target action — the boss targets the closest.');
+  if (c.actions.some(a => a.type === 'move') && (!c.moveDir || !(+c.movement > 0))) out.push('Has a Move action but no movement (direction + amount).');
+  if (c.moveDir && +c.movement > 0 && !c.actions.some(a => a.type === 'move')) out.push('Has movement but no Move action.');
+  if (!(c.players >= 1 && c.players <= 4)) out.push('Players next turn: 1–4.');
+  if (!(c.draw >= 0)) out.push('Cards drawn next turn must be 0 or more.');
+  return out;
+}
+// paint a card face / back into a canvas (scale = canvas px per design unit)
+function aiCanvas(c, side = 'front', scale = 0.5) {
+  const cv = document.createElement('canvas'); cv.width = Math.round(AI.W * scale); cv.height = Math.round(AI.H * scale); cv.className = 'aicv';
+  paintAI(cv, c, side, scale);
+  return cv;
+}
+function paintAI(cv, c, side, scale) {
+  const g = cv.getContext('2d'); g.setTransform(scale, 0, 0, scale, 0, 0);
+  return side === 'back' ? AI.paintBack(g, c, boss()?.name) : AI.paintFront(g, c);
+}
+
+function setMode(m) {
+  mode = m;
+  document.body.classList.toggle('boss', m === 'boss');
+  $('#tMagic').classList.toggle('on', m !== 'boss'); $('#tBoss').classList.toggle('on', m === 'boss');
+  $('#bNew').textContent = m === 'boss' ? '+ New AI card' : '+ New card';
+  renderAll();
+}
+$('#tMagic').onclick = () => setMode('magic');
+$('#tBoss').onclick = () => setMode('boss');
+$('#fBoss').addEventListener('change', e => { bsel = +e.target.value; asel = -1; renderAll(); });
+$('#bNewBoss').onclick = () => {
+  const name = prompt('Boss name'); if (!name) return;
+  const id = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'boss';
+  const b = { id, name, house:deck.houses[0]?.id || '', armor:{}, core:40, ai:[] }; normalizeBoss(b);
+  deck.bosses.push(b); bsel = deck.bosses.length - 1; asel = -1; changed(); renderAll();
+};
+
+function renderBossRoster() {
+  const sb = $('#fBoss');
+  sb.innerHTML = deck.bosses.map((b, i) => `<option value="${i}">${esc(b.name || b.id)}</option>`).join('') || '<option>No bosses</option>';
+  sb.value = bsel;
+  const g = $('#grid'), b = boss();
+  if (!b) { g.innerHTML = '<div class="empty">No bosses yet — press “+ New boss”.</div>'; $('#count').textContent = ''; return; }
+  const total = AI.expand(b.ai).length;
+  $('#count').textContent = `${b.ai.length} cards · AI deck ${total}`;
+  const h = house(b.house);
+  g.innerHTML = `<div class="slot ${asel < 0 ? 'sel' : ''}" data-a="-1" title="${esc(b.name)} · armor and core">
+      <div class="bosstile">${h ? ico(h.icon, h.name) : ''}<b>${esc(b.name)}</b><small>core ${esc(b.core)}</small>
+      <div class="arm">${ARMOR_KEYS.map(k => b.armor[k]).join(' · ')}</div><small>AI deck · ${total} cards</small></div></div>` +
+    b.ai.map((c, i) => {
+      const n = aiIssues(c).length;
+      return `<div class="slot ${i === asel ? 'sel' : ''}" data-a="${i}" title="AI ${esc(c.id)}">${n ? `<span class="badge">${n}</span>` : ''}${+c.copies > 1 ? `<span class="copies">×${c.copies}</span>` : ''}</div>`;
+    }).join('');
+  b.ai.forEach((c, i) => g.querySelector(`.slot[data-a="${i}"]`).appendChild(aiCanvas(c)));
+}
+function renderBossSlot() {
+  const s = $(`#grid .slot[data-a="${asel}"]`), c = aiCard(); if (!s || !c) return;
+  const n = aiIssues(c).length;
+  s.innerHTML = (n ? `<span class="badge">${n}</span>` : '') + (+c.copies > 1 ? `<span class="copies">×${c.copies}</span>` : '');
+  s.appendChild(aiCanvas(c));
+}
+function selectAI(i) {
+  asel = i;
+  document.querySelectorAll('#grid .slot').forEach(s => s.classList.toggle('sel', +s.dataset.a === i));
+  renderBossInspector();
+  $(`#grid .slot[data-a="${i}"]`)?.scrollIntoView({ block:'nearest' });
+}
+$('#grid').addEventListener('click', e => { if (mode !== 'boss') return; const s = e.target.closest('.slot'); if (s) selectAI(+s.dataset.a); });
+
+// interactive direction diagram (SVG): click a hex = toggle that attacked side; click an outer arrow = movement direction
+function diagramSVG(c) {
+  const r = 34, d = Math.sqrt(3) * r, cx = 120, cy = 120;
+  const hex = (x, y, rr) => 'M' + Array.from({ length:6 }, (_, k) => [x + rr * Math.cos(k * Math.PI / 3), y + rr * Math.sin(k * Math.PI / 3)].map(v => v.toFixed(1)).join(' ')).join('L') + 'Z';
+  const tri = (x, y, s, a) => { const p = [[0, -1], [0.9, 0.75], [0, 0.25], [-0.9, 0.75]].map(([u, v]) => [x + (u * Math.cos(a) - v * Math.sin(a)) * s, y + (u * Math.sin(a) + v * Math.cos(a)) * s]); return 'M' + p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z'; };
+  const on = new Set(c.sides);
+  let out = `<svg class="dia" viewBox="0 0 240 240">`;
+  AI.SIDES.forEach((s, i) => {
+    const a = i * Math.PI / 3, x = cx + Math.sin(a) * d, y = cy - Math.cos(a) * d;
+    out += `<g class="hx ${on.has(s) ? 'on' : ''}" data-side="${s}"><title>${AI.SIDE_NAMES[s]} — attacked?</title><path d="${hex(x, y, r * 0.96)}"/><path class="ar" d="${tri(x, y, 12, a)}"/></g>`;
+    const k = d + r * 1.35, mx = cx + Math.sin(a) * k, my = cy - Math.cos(a) * k;
+    out += `<g class="mv ${c.moveDir === s ? 'on' : ''}" data-move="${s}"><title>Move ${AI.SIDE_NAMES[s].toLowerCase()}</title><circle cx="${mx}" cy="${my}" r="13" fill="transparent"/><path d="${tri(mx, my, 9, a)}"/></g>`;
+  });
+  out += `<circle cx="${cx}" cy="${cy}" r="${r * 0.96}" fill="#000" stroke="var(--line2)" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy - r * 0.55}" r="4" fill="#e8e4f0"/></svg>`;
+  return out;
+}
+function actionsHTML(c) {
+  return c.actions.map((a, i) => `<div class="act" data-ai="${i}">
+    <span class="n">${i + 1}.</span>
+    <select data-k="type">${ACTION_OPTS.map(([v, l]) => `<option value="${v}" ${actKey(a) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    ${a.type === 'effect' ? `<textarea data-k="text" rows="2" placeholder="Text printed on the card">${esc(a.text)}</textarea>` : '<span></span>'}
+    <span class="mini"><button type="button" data-aact="up" title="Move up">↑</button><button type="button" data-aact="down" title="Move down">↓</button><button type="button" data-aact="del" title="Remove">✕</button></span>
+    ${a.type === 'effect' ? `<div class="logic">${Object.entries(AI.LOGIC).map(([k, l]) => `<label><input type="checkbox" data-logic="${k}" ${a.logic.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}
+  </div>`).join('');
+}
+function renderBossInspector() {
+  const el = $('#insp'), b = boss();
+  if (!b) { el.innerHTML = `<div class="noselect">Create a boss with “+ New boss”.</div>`; return; }
+  if (asel < 0) {                                         // the boss itself: armor card data
+    el.innerHTML = `
+      <div class="insp-top" style="grid-template-columns:1fr">
+        <div class="meta"><h2>${esc(b.name || 'Untitled boss')}</h2>
+          <div class="sub">Armor card · AI deck of ${AI.expand(b.ai).length} cards (${b.ai.length} different)</div>
+          <div class="insp-actions"><button class="btn" data-act="bcopy">Copy boss JSON</button><button class="btn danger" data-act="bdel">Delete boss</button></div>
+          <div class="hint" style="margin-top:10px">Select an AI card in the roster to edit it, or press “+ New AI card”. The game uses the first boss in the list.</div>
+        </div></div>
+      <form autocomplete="off" onsubmit="return false">
+        <fieldset><legend>Identity</legend>
+          <div class="row r2"><label class="f"><span>ID</span><input name="b.id" value="${esc(b.id)}"></label>
+            <label class="f"><span>Name</span><input name="b.name" value="${esc(b.name)}"></label></div>
+          <div class="f"><span>House</span><div class="picker">${deck.houses.map(h =>
+            `<button type="button" class="pick ${h.id === b.house ? 'on' : ''}" data-bhouse="${h.id}">${ico(h.icon)}${esc(h.name)}</button>`).join('')}</div></div>
+        </fieldset>
+        <fieldset><legend>Armor per side</legend>
+          <div class="armor">${['frontLeft', 'front', 'frontRight', 'backLeft', 'back', 'backRight'].map(k =>
+            `<label class="f"><span>${AI.SIDE_NAMES[k]}</span><input type="number" min="0" max="99" name="armor.${k}" value="${esc(b.armor[k])}"></label>`).join('')}</div>
+        </fieldset>
+        <fieldset><legend>Core</legend>
+          <label class="f" style="max-width:160px"><span>Core (the boss's life)</span><input type="number" min="1" max="999" name="b.core" value="${esc(b.core)}"></label>
+        </fieldset>
+      </form>`;
+    return;
+  }
+  const c = aiCard();
+  el.innerHTML = `
+    <div class="insp-top">
+      <div class="ai-pair" id="aiPrev"><div><div data-pv="front"></div><div class="lbl">Front</div></div><div><div data-pv="back"></div><div class="lbl">Back (preview on the deck)</div></div></div>
+      <div class="meta">
+        <h2 id="mName">AI ${esc(c.id)}</h2>
+        <div class="sub" id="mSub"></div>
+        <div class="insp-actions">
+          <button class="btn" data-act="acopy">Copy card JSON</button>
+          <button class="btn" data-act="adup">Duplicate</button>
+          <button class="btn danger" data-act="adel">Delete</button>
+        </div>
+        <div class="warnings" id="warn"></div>
+      </div>
+    </div>
+    <form autocomplete="off" onsubmit="return false">
+      <fieldset><legend>Identity</legend>
+        <div class="row r2">
+          <label class="f"><span>Number (ID)</span><input name="id" value="${esc(c.id)}" maxlength="3" inputmode="numeric"></label>
+          <label class="f" style="max-width:140px"><span>Copies in the AI deck</span><input name="copies" type="number" min="1" max="9" value="${esc(c.copies)}"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Attack &amp; movement</legend>
+        <div class="row r4">
+          <label class="f"><span class="stat">${ico(STAT_ICONS.attack)}Attack</span><input name="attack" value="${esc(c.attack)}" placeholder="number or X"></label>
+          <label class="f"><span class="stat">${ico(ICONS + 'Property 1=Alcance.svg')}Range</span><input name="range" type="number" min="1" max="8" value="${esc(c.range)}"></label>
+          <label class="f"><span class="stat">${ico(STAT_ICONS.movement)}Movement</span><input name="movement" type="number" min="0" max="9" value="${esc(c.movement)}"></label>
+        </div>
+        <div id="dia">${diagramSVG(c)}</div>
+        <div class="hint" style="text-align:center">Click a hex to toggle an attacked side · click an outer arrow for the movement direction (again to clear).<br>Front = where the boss is facing. X attack = number of crystals on the board.</div>
+      </fieldset>
+      <fieldset><legend>Actions (in order)</legend>
+        <div class="acts" id="acts">${actionsHTML(c)}</div>
+        <div style="margin-top:8px"><button type="button" class="btn" data-act="addAct">+ Add action</button></div>
+        <div class="hint" style="margin-top:6px">Effect checkboxes are what the game simulates; the text is what's printed.</div>
+      </fieldset>
+      <fieldset><legend>Next turn</legend>
+        <div class="row r3">
+          <label class="f"><span>Players who play (random)</span><input name="players" type="number" min="1" max="4" value="${esc(c.players)}"></label>
+          <label class="f"><span>Cards every player draws</span><input name="draw" type="number" min="0" max="9" value="${esc(c.draw)}"></label>
+        </div>
+      </fieldset>
+    </form>`;
+  el.querySelector('[data-pv="front"]').appendChild(aiCanvas(c, 'front', 0.6));
+  el.querySelector('[data-pv="back"]').appendChild(aiCanvas(c, 'back', 0.6));
+  updateAIMeta();
+}
+function updateAIMeta(full = false) {
+  const c = aiCard(); if (!c) return;
+  ['front', 'back'].forEach(s => { const cv = $(`#aiPrev [data-pv="${s}"] canvas`); if (cv) paintAI(cv, c, s, 0.6); });
+  $('#mName').textContent = `AI ${c.id}`;
+  $('#mSub').textContent = `${boss().name} · ×${c.copies} in the deck · ${AI.targetOf(c) === 'farthest' ? 'targets the farthest' : 'targets the closest'} · attacks ${AI.sidesLabel(c.sides).toLowerCase()}`;
+  $('#warn').innerHTML = aiIssues(c).map(w => `<div>${esc(w)}</div>`).join('');
+  if (full) { $('#dia').innerHTML = diagramSVG(c); $('#acts').innerHTML = actionsHTML(c); }
+  renderBossSlot();
+}
+const num = v => v === '' ? '' : Number(v);
+function bossInput(e) {
+  const t = e.target, b = boss(); if (!b) return;
+  if (asel < 0) {
+    if (t.name === 'b.name') b.name = t.value;
+    else if (t.name === 'b.id') b.id = t.value;
+    else if (t.name === 'b.core') b.core = num(t.value);
+    else if (t.name?.startsWith('armor.')) b.armor[t.name.slice(6)] = num(t.value);
+    else return;
+    changed(); renderBossRoster(); return;
+  }
+  const c = aiCard(); if (!c) return;
+  const row = t.closest('[data-ai]');
+  if (row) {
+    const a = c.actions[+row.dataset.ai];
+    if (t.dataset.k === 'text') a.text = t.value;
+    else if (t.dataset.logic) { a.logic = a.logic.filter(k => k !== t.dataset.logic); if (t.checked) a.logic.push(t.dataset.logic); }
+    else return;
+    changed(); updateAIMeta(); return;
+  }
+  if (!t.name) return;
+  if (t.name === 'id') c.id = t.value.replace(/\D/g, '').slice(0, 3);
+  else if (t.name === 'attack') { const v = t.value.trim().toUpperCase(); c.attack = v === 'X' ? 'X' : v === '' ? '' : isNaN(+v) ? v : +v; }
+  else if (['copies', 'range', 'movement', 'players', 'draw'].includes(t.name)) c[t.name] = num(t.value);
+  else return;
+  changed(); updateAIMeta();
+}
+function bossChange(e) {
+  const t = e.target, c = aiCard();
+  if (c && t.name === 'id') { c.id = pad(c.id); t.value = c.id; boss().ai.sort((x, y) => x.id.localeCompare(y.id)); asel = boss().ai.indexOf(c); renderAll(); return; }
+  if (c && t.dataset.k === 'type') {
+    const a = c.actions[+t.closest('[data-ai]').dataset.ai], [type, target] = t.value.split(':');
+    for (const k of Object.keys(a)) delete a[k];
+    Object.assign(a, { type }, target ? { target } : {}, type === 'effect' ? { text:'', logic:[] } : {});
+    changed(); updateAIMeta(true);
+  }
+}
+async function bossClick(e) {
+  const b = boss(); if (!b) return;
+  const hb = e.target.closest('[data-bhouse]');
+  if (hb) { b.house = hb.dataset.bhouse; changed(); renderAll(); return; }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'bcopy') { await navigator.clipboard.writeText(JSON.stringify(b, null, 2)); toast(`Copied ${b.name}`); return; }
+  if (act === 'bdel' && confirm(`Delete boss “${b.name}” and its ${b.ai.length} AI cards? (Not written to disk until you Save.)`)) {
+    deck.bosses.splice(bsel, 1); bsel = 0; asel = -1; changed(); renderAll(); return;
+  }
+  const c = aiCard(); if (!c) return;
+  if (act === 'acopy') { await navigator.clipboard.writeText(JSON.stringify(c, null, 2)); toast(`Copied AI card ${c.id}`); return; }
+  if (act === 'adup') { addAI({ ...structuredClone(c), id:nextAIId() }); return; }
+  if (act === 'adel' && confirm(`Delete AI card ${c.id}? (Not written to disk until you Save.)`)) {
+    b.ai.splice(asel, 1); asel = Math.min(asel, b.ai.length - 1); changed(); renderAll(); return;
+  }
+  if (act === 'addAct') { c.actions.push({ type:'effect', text:'', logic:[] }); changed(); updateAIMeta(true); return; }
+  const side = e.target.closest('[data-side]')?.dataset.side;
+  if (side) { c.sides = c.sides.includes(side) ? c.sides.filter(s => s !== side) : AI.SIDES.filter(s => s === side || c.sides.includes(s)); changed(); updateAIMeta(true); return; }
+  const mv = e.target.closest('[data-move]')?.dataset.move;
+  if (mv) { c.moveDir = c.moveDir === mv ? '' : mv; changed(); updateAIMeta(true); return; }
+  const aa = e.target.closest('[data-aact]');
+  if (aa) {
+    const i = +aa.closest('[data-ai]').dataset.ai, L = c.actions;
+    if (aa.dataset.aact === 'del') L.splice(i, 1);
+    if (aa.dataset.aact === 'up' && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
+    if (aa.dataset.aact === 'down' && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
+    changed(); updateAIMeta(true);
+  }
+}
+function nextAIId() {
+  const used = new Set((boss()?.ai || []).map(c => c.id));
+  for (let n = 1; n < 1000; n++) { const id = pad(n); if (!used.has(id)) return id; }
+  return '';
+}
+function addAI(c) {
+  const b = boss(); if (!b) { toast('Create a boss first'); return; }
+  c ??= AI.blank(nextAIId());
+  b.ai.push(c); b.ai.sort((x, y) => x.id.localeCompare(y.id)); asel = b.ai.indexOf(c); changed(); renderAll();
+  $(`#grid .slot[data-a="${asel}"]`)?.scrollIntoView({ block:'nearest', behavior:'smooth' });
+}
+document.fonts.ready.then(() => { if (mode === 'boss') renderAll(); });
+if (location.hash === '#boss') setMode('boss');
+
+window.TriunfoCards = { get deck() { return deck; }, save, load };
+load();
+</script>
+</body>
+</html>
