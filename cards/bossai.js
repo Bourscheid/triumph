@@ -1,4 +1,4 @@
-/* Triunfo · Boss AI cards — shared painter (card editor + 3D game). Classic script: defines window.TriunfoBossAI.
+/* Triumph · Boss AI cards — shared painter (card editor + 3D game). Classic script: defines window.TriumphBossAI.
  *
  * AI card data (cards.json → bosses[i].ai[j]):
  *   id        "001"…           unique inside the boss
@@ -238,7 +238,7 @@
     g.restore();
   }
 
-  window.TriunfoBossAI = {
+  window.TriumphBossAI = {
     W, H, SIDES, SIDE_NAMES, LOGIC, paintFront, paintBack, icons, actionText, targetOf, sidesLabel,
     setIconBase(url) { base = url; iconP = null; },
     // a fresh AI card

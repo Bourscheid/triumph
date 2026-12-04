@@ -335,7 +335,9 @@ const BUILTIN_PRESETS = [
   { name: 'Skirmish (A–G)', tiles: {
     A:[0,0], B:[1,-2], C:[2,-1], D:[1,1], E:[-1,2], F:[-2,1], G:[-1,-1] } },
 ];
-const STORE_KEY = 'triunfo.customPresets';
+// renamed Triunfo → Triumph (2026-12-04): settings saved under the old names are copied over once
+['customPresets', 'scene.v1', 'envlab.v1'].forEach(k => { try { if (localStorage.getItem('triumph.' + k) == null && localStorage.getItem('triunfo.' + k) != null) localStorage.setItem('triumph.' + k, localStorage.getItem('triunfo.' + k)); } catch {} });
+const STORE_KEY = 'triumph.customPresets';
 const loadCustom = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; } };
 const saveCustom = list => localStorage.setItem(STORE_KEY, JSON.stringify(list));
 
@@ -2177,7 +2179,7 @@ const Match = {
     if (Play.active && this.me && this.me.resting) Fx.banner(`${this.me.area.player.name} rests`, this.me.lostTurn ? 'Hit by the boss: this player loses this turn.' : `The boss's card lets ${play.size} player${play.size === 1 ? '' : 's'} play this turn.`, null, 2600);
     if (this.players.every(p => p.ready)) { this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 1600)); }   // nobody can play
   },
-  // Stun / lost turn: the boss skips its next turn — no AI card is revealed (console: Triunfo.Match.stunBoss())
+  // Stun / lost turn: the boss skips its next turn — no AI card is revealed (console: Triumph.Match.stunBoss())
   stunBoss() { BOSS.stunned = true; Fx.float(Boss.top(), 'Stunned', 'miss', 1600); setStatus(`${BOSS.name} is stunned — it loses its next turn`); invalidate(); },
   // --- Boss turn: reveal the top AI card and follow it (target → move → attack → effects, in the card's order)
   async bossTurn(alive) {
@@ -2193,7 +2195,7 @@ const Match = {
     const card = await BossCard.revealNext(); if (!alive()) return null;
     if (!card) return { players: this.players.length, draw: 0 };
     const d = card.data;
-    Fx.banner(`${BOSS.name} · AI card ${d.id}`, d.actions.map((a, i) => `${i + 1}. ${TriunfoBossAI.actionText(a)}`).join('   '), `next turn: ${d.players} play · draw ${d.draw}`, 3200);
+    Fx.banner(`${BOSS.name} · AI card ${d.id}`, d.actions.map((a, i) => `${i + 1}. ${TriumphBossAI.actionText(a)}`).join('   '), `next turn: ${d.players} play · draw ${d.draw}`, 3200);
     await wait(1400); if (!alive()) return null;
     const st = { target: null, hits: [] };
     for (const a of d.actions) {
@@ -2254,14 +2256,14 @@ const Match = {
     for (let k = 0; k < steps; k++) {
       let next = null;
       if (dir === 'front' && st.target) next = Boss.stepToward(st.target.q, st.target.r);
-      else { const h = Boss.sideHex(TriunfoBossAI.SIDES.indexOf(dir)); if (Board.occ.has(Grid.key(...h))) next = h; }
+      else { const h = Boss.sideHex(TriumphBossAI.SIDES.indexOf(dir)); if (Board.occ.has(Grid.key(...h))) next = h; }
       if (!next) break;
       const pw = Pawns.list.find(o => o.placed && o.q === next[0] && o.r === next[1]);
       if (pw && !(await this.pushPawn(pw, next[0] - Boss.q, next[1] - Boss.r))) break;   // a pawn in the way is pushed; can't → blocked
       await Boss.walk(...next); moved++;
       if (st.target) await Boss.turnTo(Boss.facingToward(st.target.q, st.target.r), 160);
     }
-    setStatus(`${BOSS.name} moves ${moved}/${steps} ${TriunfoBossAI.SIDE_NAMES[dir].toLowerCase()}` + (moved < steps ? ' (blocked)' : ''));
+    setStatus(`${BOSS.name} moves ${moved}/${steps} ${TriumphBossAI.SIDE_NAMES[dir].toLowerCase()}` + (moved < steps ? ' (blocked)' : ''));
     if (!moved) Fx.float(Boss.top(), 'Blocked', 'miss', 1200);
     await wait(300);
   },
@@ -2276,7 +2278,7 @@ const Match = {
     await Boss.lunge();
     const keys = new Set(area.map(h => Grid.key(...h)));
     const hits = this.bossPawns().filter(pw => keys.has(Grid.key(pw.q, pw.r))).map(pw => pw.player);
-    if (!hits.length) { Fx.float(Boss.top(), 'Missed', 'miss', 1300); setStatus(`${BOSS.name} attacks ${TriunfoBossAI.sidesLabel(d.sides).toLowerCase()} — nobody there`); }
+    if (!hits.length) { Fx.float(Boss.top(), 'Missed', 'miss', 1300); setStatus(`${BOSS.name} attacks ${TriumphBossAI.sidesLabel(d.sides).toLowerCase()} — nobody there`); }
     else if (dmg <= 0) { hits.forEach(p => Fx.float(Pawns.top(p.pawn), 'No damage', 'miss', 1300)); setStatus(`${BOSS.name} hits ${hits.map(p => p.deckName).join(', ')} for 0 (no crystals)`); }
     else for (const p of hits) await this.attackPlayer(p, dmg, BOSS.name);
     await wait(500);
@@ -2295,7 +2297,7 @@ const Match = {
         await wait(450);
       }
       if (L === 'crystalAttacked') {
-        for (const side of d.sides || []) { const h = Boss.sideHex(TriunfoBossAI.SIDES.indexOf(side)); if (free(...h)) { Crystals.add(...h); await wait(160); } }
+        for (const side of d.sides || []) { const h = Boss.sideHex(TriumphBossAI.SIDES.indexOf(side)); if (free(...h)) { Crystals.add(...h); await wait(160); } }
       }
       if (L === 'crystalAdjacentHit') for (const p of st.hits) {
         const pw = p.pawn, spot = HEX_DIRS.map(([dq, dr]) => [pw.q + dq, pw.r + dr]).filter(([q, r]) => free(q, r))
@@ -2721,7 +2723,7 @@ const newMatch = async () => {
   if (await Match.start() && !Play.active) Play.enter();
 };
 $('matchBtn').onclick = () => { setPanel(false); newMatch(); };
-const openCards = () => { Sound.tick(1.3, 0.05); window.open(new URL('../cards/', location.href), 'triunfo-cards'); };
+const openCards = () => { Sound.tick(1.3, 0.05); window.open(new URL('../cards/', location.href), 'triumph-cards'); };
 $('cardsBtn').onclick = openCards;
 function allPresets() { return [...BUILTIN_PRESETS, ...loadCustom().map(p => ({ ...p, custom: true }))]; }
 function fillPresetSelect(selectName) {
@@ -3254,7 +3256,7 @@ const BOSS = { name: 'Estela', house: 'rebenta', lines: [['Attack', 'Front'], ['
 function bossLines(top) {
   if (BOSS.stunned) return [['Stunned', 'skips its turn']];
   if (!top) return [];
-  return [['Target', TriunfoBossAI.targetOf(top.data) === 'farthest' ? 'Farthest' : 'Closest'], ['Attack', TriunfoBossAI.sidesLabel(top.data.sides)], ['Range', top.data.range]];
+  return [['Target', TriumphBossAI.targetOf(top.data) === 'farthest' ? 'Farthest' : 'Closest'], ['Attack', TriumphBossAI.sidesLabel(top.data.sides)], ['Range', top.data.range]];
 }
 const SIDE_NAMES = { front: 'Front', frontRight: 'Front-right', backRight: 'Back-right', back: 'Back', backLeft: 'Back-left', frontLeft: 'Front-left' };
 const PLAYER_LIFE = 10;          // placeholder until Life cards / Miasmas are in the game
@@ -3864,7 +3866,7 @@ const Scene = (() => {
     <label>Animate effects <input type="checkbox" data-anim checked></label>
     <div class="act"><button data-a="reset">Reset preset</button><button data-a="copy">Copy values</button></div>
     <div class="note" data-note></div>`);
-  const KEY = 'triunfo.scene.v1';
+  const KEY = 'triumph.scene.v1';
   let st = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })();
   if (!st || !PRESETS[st.preset]) st = { preset: 'lair', time: 'night', v: resolve('lair', 'night') };
   st.v = { ...resolve(st.preset, st.time), ...st.v };
@@ -4795,7 +4797,7 @@ const BossCard = {
   // match start: the boss's AI cards (× copies) shuffled face down next to the armor card
   dealAI() {
     this.clearAI();
-    this.ai.deck = shuffle(TriunfoBossAI.expand(BOSS.ai)).map(d => new AICard3D(d));
+    this.ai.deck = shuffle(TriumphBossAI.expand(BOSS.ai)).map(d => new AICard3D(d));
     this.ai.deck.forEach((c, i) => { this.goal(c); c.snap(); c.group.position.y += 1.5 + i * 0.25; });
     Sound.whoosh(0.4, 0.14);
   },
@@ -4846,7 +4848,7 @@ const BossCard = {
   label(c) {
     if (c === this.card) return `${BOSS.name} · armor card · click to read`;
     const d = c.data;
-    if (this.ai.deck.includes(c)) return `${BOSS.name} · AI deck (${this.ai.deck.length}) · next: target the ${TriunfoBossAI.targetOf(d)}, attacks ${TriunfoBossAI.sidesLabel(d.sides).toLowerCase()} · click to read`;
+    if (this.ai.deck.includes(c)) return `${BOSS.name} · AI deck (${this.ai.deck.length}) · next: target the ${TriumphBossAI.targetOf(d)}, attacks ${TriumphBossAI.sidesLabel(d.sides).toLowerCase()} · click to read`;
     return `${BOSS.name} · AI card ${d.id} (revealed) · click to read`;
   },
   reveal() {
@@ -4972,7 +4974,7 @@ class AICard3D extends Card3D {
     const cvs = makeCanvas(CARD_DW, CARD_DH);
     this.backTex = new THREE.CanvasTexture(cvs); this.backTex.colorSpace = THREE.SRGBColorSpace; this.backTex.anisotropy = MAX_ANISO;
     this.back.material = this.backMat = new THREE.MeshStandardMaterial({ map: this.backTex, emissiveMap: this.backTex, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.7 });
-    TriunfoBossAI.paintBack(cvs.getContext('2d'), data, BOSS.name).then(() => { this.backTex.needsUpdate = true; invalidate(); });
+    TriumphBossAI.paintBack(cvs.getContext('2d'), data, BOSS.name).then(() => { this.backTex.needsUpdate = true; invalidate(); });
     this.front.userData.card = this.back.userData.card = this;
     this.ensureFace();
   }
@@ -4981,7 +4983,7 @@ class AICard3D extends Card3D {
     this.faceTex = new THREE.CanvasTexture(makeCanvas(CARD_DW, CARD_DH));
     this.faceTex.colorSpace = THREE.SRGBColorSpace; this.faceTex.anisotropy = MAX_ANISO;
     this.frontMat.map = this.frontMat.emissiveMap = this.faceTex; this.frontMat.needsUpdate = true;
-    TriunfoBossAI.paintFront(this.faceTex.image.getContext('2d'), this.data).then(() => { this.faceTex.needsUpdate = true; invalidate(); });
+    TriumphBossAI.paintFront(this.faceTex.image.getContext('2d'), this.data).then(() => { this.faceTex.needsUpdate = true; invalidate(); });
   }
   dispose() { super.dispose(); this.backMat.dispose(); this.backTex.dispose(); }
 }
@@ -5427,7 +5429,7 @@ setInterval(() => Net.on && Net.pump(), 120);           // also when this tab is
 })();
 
 // Exposed for console tinkering / future game code
-window.Triunfo = { Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Fx, BOSS, Dice, BossCard, Crystals, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
+window.Triumph = { Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Fx, BOSS, Dice, BossCard, Crystals, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
 </script>
 </body>
 </html>

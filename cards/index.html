@@ -572,7 +572,7 @@ document.fonts.ready.then(() => { fit($('#grid')); fit($('#insp')); });
    Boss AI editor — bosses (armor card data) and their AI cards.
    Cards are painted by cards/bossai.js, the same painter the game uses.
    ================================================================ */
-const AI = window.TriunfoBossAI;
+const AI = window.TriumphBossAI;
 let mode = 'magic';
 let bsel = 0;        // index into deck.bosses
 let asel = -1;       // index into the boss's AI cards (-1 = the boss itself)
@@ -857,7 +857,7 @@ function addAI(c) {
 document.fonts.ready.then(() => { if (mode === 'boss') renderAll(); });
 if (location.hash === '#boss') setMode('boss');
 
-window.TriunfoCards = { get deck() { return deck; }, save, load };
+window.TriumphCards = { get deck() { return deck; }, save, load };
 load();
 </script>
 </body>
