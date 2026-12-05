@@ -19,6 +19,14 @@
   #toolbar .logo { font: 900 17px Merriweather, Georgia, serif; color: #b9a4ec; margin: 2px 0 10px; user-select: none; }
   #toolbar .sep { width: 24px; height: 1px; background: rgba(146, 119, 200, 0.22); margin: 4px 0; }
   #toolbar .spacer { flex: 1; }
+  /* invited players (online guests): no toolbar, only the settings (Prepare game) button, floating top left */
+  body.guest #toolbar { top: 10px; left: 10px; bottom: auto; width: auto; padding: 0; background: none; border: 0; backdrop-filter: none; }
+  body.guest #toolbar > :not(#prepareTool) { display: none; }
+  body.guest #prepareTool { width: 42px; height: 42px; border-radius: 50%; background: rgba(18, 15, 25, 0.86); border-color: rgba(146, 119, 200, 0.35);
+    backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+  body.guest #prepareTool.active { background: #4a3b72; border-color: #6b55a3; }
+  body.guest #prepareTool.active::before { display: none; }
+  body.guest #turnPanel { left: 62px; }
   .tool {
     position: relative; width: 36px; height: 36px; padding: 0; display: grid; place-items: center;
     background: transparent; border: 1px solid transparent; border-radius: 9px; color: #b8acd6;
@@ -2963,7 +2971,7 @@ function frameBox(box, dir, margin = 0.9) {
   const centre = box.getCenter(new THREE.Vector3()).setY(0);
   const corners = [];
   for (const x of [box.min.x, box.max.x]) for (const z of [box.min.z, box.max.z]) for (const y of [0, 0.3]) corners.push(new THREE.Vector3(x, y, z));
-  const toolbarPx = document.getElementById('toolbar').offsetWidth;
+  const toolbarPx = document.body.classList.contains('guest') ? 0 : document.getElementById('toolbar').offsetWidth;
   const xShift = toolbarPx / innerWidth;               // NDC offset that centres the view right of the toolbar
   const xMax = 1 - xShift;
   const probe = camera.clone(), v = new THREE.Vector3();
@@ -6550,6 +6558,7 @@ const Net = {
   },
   inviteLink() { const u = new URL(location.href); u.search = '?join=' + this.code; u.hash = ''; return u.href; },
   render() {
+    document.body.classList.toggle('guest', this.on && !this.host);   // invited: toolbar hidden, settings button only
     const box = $('netBox'), badge = $('netBadge');
     $('hostBtn').disabled = $('joinBtn').disabled = this.on;
     if (!this.on) { box.innerHTML = ''; badge.classList.remove('show'); return; }
@@ -6725,6 +6734,7 @@ const Start = (() => {
   // a match starts right away: decks shuffled onto the mats, 5 cards dealt, camera to the seat
   // (an invite link ?join=CODE joins that online room instead)
   const joinCode = new URLSearchParams(location.search).get('join');
+  if (joinCode) document.body.classList.add('guest');   // an invited player: no toolbar from the first frame
   if (joinCode) { Start.hide(); setTimeout(() => Net.join(joinCode), 600); } else Start.show();   // start screen: New / Load campaign
 })();
 
