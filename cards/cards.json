@@ -92,7 +92,7 @@
       "type3": "",
       "type4": "",
       "description": "If my defense's equals attacker's attack, I reflect damage to attacker's core.",
-      "logic": "",
+      "logic": "passive: reflectOnEqualDefense",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -140,7 +140,7 @@
       "type3": "",
       "type4": "",
       "description": "Until next turn, I'm the target of all adversaries.",
-      "logic": "",
+      "logic": "spell: taunt",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -156,7 +156,7 @@
       "type3": "",
       "type4": "",
       "description": "+1 or -1 to my Defense.",
-      "logic": "",
+      "logic": "artifact\npassive: defense(±1)",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -188,7 +188,7 @@
       "type3": "",
       "type4": "",
       "description": "I pull a target within Range 4 to an adjacent space. Ignores obstacles.",
-      "logic": "",
+      "logic": "spell: pull(4)",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -220,7 +220,7 @@
       "type3": "",
       "type4": "",
       "description": "I leap to a space adjacent to a target. My next attack stuns.",
-      "logic": "",
+      "logic": "spell: leap\nspell: nextAttackStuns",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -268,7 +268,7 @@
       "type3": "",
       "type4": "",
       "description": "I push the adjacent target 3 tiles. If it collides with an obstacle, it is stunned.",
-      "logic": "",
+      "logic": "spell: push(3)",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -284,7 +284,7 @@
       "type3": "",
       "type4": "",
       "description": "Purify 2 Miasmas in hand then discard the hand.",
-      "logic": "",
+      "logic": "spell: purify(2)\nspell: discardHand",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -300,7 +300,7 @@
       "type3": "",
       "type4": "",
       "description": "Until next turn. +1 or -1 to a Defense.",
-      "logic": "",
+      "logic": "spell: defense(±1)",
       "illustration": "",
       "starterDeck": "Armatomata"
     },
@@ -332,7 +332,7 @@
       "type3": "",
       "type4": "",
       "description": "Move the top discard card to your sleeve pile as a token. Add the number of tokens to your next standard action, then discard the sleeve.",
-      "logic": "",
+      "logic": "spell: sleeve",
       "illustration": "",
       "starterDeck": "Astruca"
     },
@@ -348,7 +348,7 @@
       "type3": "",
       "type4": "",
       "description": "Attack has Reach 3.",
-      "logic": "",
+      "logic": "artifact\nattack: reach(3)\npassive: reach(3)",
       "illustration": "",
       "starterDeck": "Astruca"
     },
@@ -380,7 +380,7 @@
       "type3": "",
       "type4": "",
       "description": "I become untargetable until next turn.",
-      "logic": "",
+      "logic": "spell: untargetable",
       "illustration": "",
       "starterDeck": "Astruca"
     },
@@ -427,8 +427,8 @@
       "type2": "",
       "type3": "",
       "type4": "",
-      "description": "Splits the damage equally among the target and adjacent enemies.",
-      "logic": "",
+      "description": "Splits the damage equally among the target and adjacent targets.",
+      "logic": "attack: splitAdjacent",
       "illustration": "",
       "starterDeck": "Astruca"
     },
@@ -459,8 +459,8 @@
       "type2": "",
       "type3": "",
       "type4": "",
-      "description": "Deals full damage to the target and adjacent enemies. Generates 2 Miasmas.",
-      "logic": "",
+      "description": "Deals full damage to the target and adjacent targets. Generates 2 Miasmas.",
+      "logic": "attack: hitAdjacent\nattack: miasma(2)",
       "illustration": "",
       "starterDeck": "Astruca"
     },
@@ -508,7 +508,7 @@
       "type3": "",
       "type4": "",
       "description": "Attack has Reach 5.",
-      "logic": "",
+      "logic": "attack: reach(5)",
       "illustration": "",
       "starterDeck": "Astruca"
     },
@@ -753,9 +753,9 @@
             "backLeft",
             "frontLeft"
           ],
-          "moveDir": "",
+          "moveDir": "front",
           "range": 8,
-          "movement": 0,
+          "movement": 3,
           "actions": [
             {
               "type": "target",
