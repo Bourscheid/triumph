@@ -76,11 +76,15 @@
   #chatList .ln b { color: #cbbcf5; font-weight: 600; }
   #chatList .ln small { color: #8d82b0; margin-right: 6px; font-size: 11px; }
   #chatList .ln.warn { color: #ffcf9e; }
+  /* objectives (what the player should do now): yellow, pinned on screen until the next objective */
+  #chatList .ln.goal { color: #ffd95e; font-weight: 600; }
+  #chatList .ln.goal::before { content: '➤ '; }
+  #chatList .ln.pinned { display: block; opacity: 1 !important; }
   #chatList .ln.fresh { display: block; animation: chatIn .25s ease-out; }
   #chatList .ln.fresh.fading { opacity: 0; transition: opacity .6s; }
   @keyframes chatIn { from { opacity: 0; transform: translateY(6px); } }
   #chat.peek #chatList .ln.recent { display: block; opacity: 1; }
-  #chatList:has(.ln.fresh), #chat.peek #chatList { max-height: 40vh; }
+  #chatList:has(.ln.fresh), #chatList:has(.ln.pinned), #chat.peek #chatList { max-height: 40vh; }
   #chat.open #chatList { max-height: min(52vh, 520px); overflow-y: auto; padding: 10px 12px; background: rgba(14, 11, 22, 0.86); border-color: rgba(150, 125, 210, 0.25);
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: auto; text-shadow: none; }
   #chat.open #chatList .ln { display: block; opacity: 1; text-shadow: none; padding: 2px 0; border-bottom: 1px solid rgba(150, 125, 210, 0.08); }
@@ -104,23 +108,26 @@
   #start button.stBig:hover { background: #7d62b3; }
   #start button.ghost { background: transparent; border-color: rgba(146, 119, 200, 0.45); }
   #start button.ghost:hover { background: rgba(110, 85, 160, 0.2); }
+  #start button.stSkip { margin-top: 10px; border-color: transparent; color: #a99ec6; }
+  #start button.stSkip:hover { color: #f1ecff; }
+  #start button[hidden], #start p[hidden] { display: none; }
+  #start .stWarn { margin: 0 0 14px; padding: 9px 12px; border-radius: 9px; background: rgba(214, 120, 60, 0.14); border: 1px solid rgba(240, 150, 90, 0.4); color: #ffcfa8; font-size: 13px; }
+  .stHome .stWarn { margin: 16px 0 0; }
   #start .stErr { color: #ffb4a8; text-align: center; margin: 12px 0 0; }
   #start h2 { margin: 6px 0 4px; font: 600 20px Inter, system-ui, sans-serif; color: #f1ecff; }
   #start label { margin: 14px 0 5px; }
   .stSteps { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #7f7598; margin-bottom: 10px; }
   .stSteps .on { color: #f1ecff; font-weight: 600; } .stSteps .done { color: #a99ec6; }
   .stPage { min-height: 230px; }
-  /* rotate arrows: bottom-right corner of the board while the pointer is over it */
-  #bossArmor { position: fixed; top: 12px; right: 12px; z-index: 24; width: 128px; border-radius: 9px; overflow: hidden; cursor: zoom-in;
-    box-shadow: 0 6px 22px rgba(0,0,0,.55), 0 0 0 1px rgba(190,175,255,.25); transition: width .2s ease; }
-  #bossArmor:hover { width: 280px; }
+  /* boss armor card: always in view, under the turn summary (BossArmorUI); bigger on hover */
+  #bossArmor { position: fixed; top: 12px; left: 72px; z-index: 2; width: 128px; border-radius: 9px; overflow: hidden; cursor: zoom-in;
+    transition: width .2s ease, opacity .2s ease, box-shadow .2s ease; opacity: .78; mix-blend-mode: screen; }
+  /* idle: colours inverted + screen blend → the white card vanishes, its black lines glow light over the scene */
+  #bossArmor canvas { filter: invert(1); transition: filter .2s ease; }
+  #bossArmor:hover { width: 280px; opacity: 1; mix-blend-mode: normal; box-shadow: 0 6px 22px rgba(0,0,0,.55), 0 0 0 1px rgba(190,175,255,.25); }
+  #bossArmor:hover canvas { filter: none; }   /* inspected: the normal printed card */
   #bossArmor[hidden] { display: none; }
   #bossArmor canvas { display: block; width: 100%; height: auto; }
-  #rotArrows { position: fixed; z-index: 30; display: flex; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .2s; }
-  #rotArrows.on { opacity: 1; pointer-events: auto; }
-  #rotArrows button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(190,175,255,.45); background: rgba(22,18,34,.78);
-    color: #e9e3ff; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; backdrop-filter: blur(4px); padding: 0; }
-  #rotArrows button:hover { background: rgba(70,58,110,.9); border-color: #cbbcff; }
   .stNav { display: flex; gap: 10px; margin-top: 18px; } .stNav button[data-a=skip] { margin-left: auto; } .stNav button[hidden] { display: none; } .stNav button[data-a=next] { background: #2f8f5b; border-color: #4fb87e; }
   .stNav button[data-a=next]:hover { background: #37a268; }
   .stSeg { display: flex; gap: 10px; margin-top: 14px; } .stSeg button { font-size: 22px !important; padding: 16px !important; }
@@ -351,7 +358,7 @@
 </nav>
 <div id="panel" class="closed" role="dialog" aria-label="Prepare game">
   <h1><span>Prepare game</span><button id="closePanel" aria-label="Close panel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h1>
-  <div class="row"><button id="matchBtn" data-tip="Shuffle &amp; deal a new match">New match</button></div>
+  <div class="row"><button id="matchBtn" data-tip="Start a new campaign (setup wizard)">New match</button></div>
   <label>Online</label>
   <div class="row">
     <button id="hostBtn" data-tip="Open a room: friends join with its code or invite link">Host online</button>
@@ -446,6 +453,7 @@ const Grid = {
   },
   anchorFromOrigin: (x, z) => Grid.hexAt(x, z - R),
 };
+const xzOf = v => [v.x, v.z];
 
 /* ================================================================== */
 /*  Presets — { name, tiles: { LETTER: [q, r] } } — any subset allowed */
@@ -1005,9 +1013,44 @@ const Board = {
     this.tiles.forEach(t => { if (t.placed) Grid.footprint(t.q, t.r).forEach(([q, r]) => box.expandByPoint(Grid.hexCenter(q, r))); });
     return box;
   },
+  // the same, as the board stands on the table now (turned by the rotate stones) — for camera framing
+  worldBounds() {
+    const box = new THREE.Box3();
+    this.tiles.forEach(t => { if (t.placed) Grid.footprint(t.q, t.r).forEach(([q, r]) => box.expandByPoint(W(Grid.hexCenter(q, r)))); });
+    return box;
+  },
 };
 
-const scene3 = new THREE.Group(); scene.add(scene3);
+// The board turns (rotate stones at its corner) as one piece: tiles, boss, pawns, crystals and their cues live in
+// `boardInner`, in board coordinates (Grid) — the game logic never sees the turn, so online play stays in sync.
+// `boardRoot` spins about the board's centre; player mats, cards and the camera stay where they are.
+const boardRoot = new THREE.Group(), boardInner = new THREE.Group(); boardRoot.add(boardInner); scene.add(boardRoot);
+const W = v => { boardRoot.updateMatrixWorld(); return boardInner.localToWorld(v); };            // board → world (in place)
+const toBoard = v => { boardRoot.updateMatrixWorld(); return boardInner.worldToLocal(v); };      // world → board (in place)
+const scene3 = new THREE.Group(); boardInner.add(scene3);
+const BoardTurn = {
+  angle: 0, from: 0, t0: 0, dur: 650,
+  // dir 1 = clockwise (seen from above), one hex side per click
+  turn(dir) {
+    if (!this.angle && !this.t0) {                    // still and unturned: pivot = the board's centre
+      const b = Board.bounds(); if (b.isEmpty()) return;
+      const c = b.getCenter(new THREE.Vector3()).setY(0);
+      boardRoot.position.copy(c); boardInner.position.copy(c).negate();
+    }
+    this.from = boardRoot.rotation.y; this.angle -= dir * Math.PI / 3; this.t0 = performance.now();
+    Sound.whoosh(0.55, 0.22); Sound.thud(0.35); invalidate();
+  },
+  reset() { if (!this.angle && !boardRoot.rotation.y) return; this.angle = 0; this.t0 = 0; boardRoot.rotation.y = 0; boardRoot.position.set(0, 0, 0); boardInner.position.set(0, 0, 0); this.settled(); },
+  settled() { Pawns.list.forEach(pw => { if (!pw.placed) Pawns.park(pw); }); if (Bird.on && Bird.kind === 'board') Bird.enter('board'); renderer.shadowMap.needsUpdate = true; invalidate(); },
+  step(now) {                                          // true while turning
+    if (!this.t0) return false;
+    const t = Math.min(1, (now - this.t0) / this.dur);
+    boardRoot.rotation.y = this.from + (this.angle - this.from) * easeInOut(t);
+    renderer.shadowMap.needsUpdate = true;
+    if (t >= 1) { this.t0 = 0; this.settled(); }
+    return true;
+  },
+};
 LETTERS.forEach(l => { const t = new Tile(l); Board.tiles.set(l, t); scene3.add(t.root); });
 
 // Table → a reflecting pool of dark liquid (2026-12-03): mirror reflection (Reflector) over cloudy cyan mist
@@ -1389,15 +1432,6 @@ const Seats = {
   // where player i's mat sits when Player 1 is at the bottom — game rules (pawn start hexes) use this, never the
   // viewer-rotated position, so every computer of an online match agrees
   home(i) { const g = this.areas[i]?.goal; if (g) return new THREE.Vector3(g.x, 0, g.z); const s = SEATS_FOR[this.count][i], xz = this.at && s && this.at[s]; return xz ? new THREE.Vector3(xz[0], 0, xz[1]) : this.areas[i].group.position; },
-  angle: 0,             // the table's turn round the board (rotate arrows), in 60° steps — this computer's view only
-  // Rotate arrows: the mats (and with them the seat camera) go one hex side round the board; dir 1 = clockwise
-  turn(dir) {
-    if (!this.box) return;
-    this.angle = Math.round((this.angle + dir * Math.PI / 3) / (Math.PI / 3)) % 6 * (Math.PI / 3);
-    this.layout(this.box);
-    if (Bird.on) Bird.enter('board'); else if (!Play.active) frameBoard();
-    Sound.whoosh(0.5, 0.2); invalidate();
-  },
   setViewer(i) {
     if (i === this.viewer || !this.areas[i] || i >= this.count) return;
     this.viewer = i;
@@ -1418,14 +1452,13 @@ const Seats = {
     this.areas.forEach((a, i) => {
       a.seat = i < this.count ? seats[(i - this.viewer + this.count) % this.count] : null;
       if (!a.seat) { a.group.visible = false; a.goal = null; return; }
-      // table turned (rotate arrows): every mat goes round the board by `angle`
-      let [x, z] = at[a.seat], rot = SEAT_ROT[a.seat];
-      if (this.angle) { const c = Math.cos(this.angle), s = Math.sin(this.angle), ox = x - cx, oz = z - cz; x = cx + ox * c + oz * s; z = cz - ox * s + oz * c; rot += this.angle; }
+      const [x, z] = at[a.seat], rot = SEAT_ROT[a.seat];
       a.goal = { x, z, rot };
       if (!animate || !a.group.visible) { a.group.position.set(x, 0, z); a.group.rotation.y = rot; }
       a.group.visible = true;
     });
     Pawns.list.forEach(pw => { if (!pw.placed) Pawns.park(pw, !animate); });   // waiting pawns follow their mat
+    RotStones.place();
     renderer.shadowMap.needsUpdate = true; invalidate();
   },
   // Glide areas toward their goals; true while anything still moves.
@@ -1492,6 +1525,7 @@ const HAND_SP = CARD_W * HAND_SCALE * 0.84;                  // card spacing in 
 const OTHER_HAND_K = 4.5;                                     // size vs. your own hand
 const OTHER_HAND_Y = 0.25 + CARD_H * HAND_SCALE * OTHER_HAND_K / 2;   // card centre height above the table
 const OTHER_HAND_SP = CARD_W * HAND_SCALE * 1.08;             // wider than your own fan: cards side by side, easy to count
+const HAND_MAX = 5;                                  // most cards a hand can hold (draws stop there)
 const STARTERS = ['Armatomata', 'Astruca'];                 // starter deck per player (alternating)
 const CARDS_BASE = new URL('../cards/', location.href);     // card/icon paths in cards.json are relative to cards/
 const FF = '"Fira Sans Extra Condensed", sans-serif';
@@ -1758,7 +1792,7 @@ class Card3D {
   }
   snap() { this.group.position.copy(this.goal.pos); this.group.quaternion.copy(this.goal.quat); this.group.scale.copy(this.goal.scale); }
   dispose() {
-    scene.remove(this.group);
+    this.group.removeFromParent();
     this.frontMat.dispose(); this.glowMat.dispose(); if (this.faceTex) this.faceTex.dispose();
   }
 }
@@ -1871,10 +1905,10 @@ const Match = {
     this.updateAnchors();
     this.cards.forEach((c, i) => { c.uid = i; this.goalFor(c); c.snap(); });   // uid: the same card on every computer
     Sound.whoosh(0.5, 0.18);
-    if (opts.snap) { setStatus(`Campaign loaded · turn ${this.turn}`); Campaign.capture(); invalidate(); return true; }
+    if (opts.snap) { setStatus(`Campaign loaded — picking up at turn ${this.turn}`); Campaign.capture(); invalidate(); return true; }
     Campaign.newMatch();
-    setStatus(`New match · ${this.me ? this.me.deckName + ' deck shuffled · ' : ''}drawing 5`);
-    this.timers.push(setTimeout(() => { if (Pawns.undeployed().length) setStatus('Place your pawn: click a free hex on the board (or drag the pawn there)'); }, 2200));
+    setStatus('A new match begins: every player shuffles their deck and draws 5 cards');
+    this.timers.push(setTimeout(() => this.seatGoal(), 2200));
     for (let k = 0; k < 5; k++) this.players.forEach((p, j) => this.drawLater(p, 450 + k * 230 + j * 35));
     invalidate();
     return true;
@@ -1952,6 +1986,10 @@ const Match = {
     invalidate();
   },
   draw(p) {
+    if (p.hand.length >= HAND_MAX) {                 // the hand holds at most 5 cards (Miasma included): the rest isn't drawn
+      if (p.fullTurn !== this.turn) { p.fullTurn = this.turn; setStatus(`${p.deckName}'s hand is full (${HAND_MAX} cards), so they stop drawing`); }
+      return;
+    }
     if (!p.deck.length && p.discard.length) this.reshuffle(p);   // out of cards: the Discard (Miasma included) becomes the deck
     const c = p.deck.pop(); if (!c) return;
     c.zone = 'hand'; p.hand.push(c); c.ensureFace();            // faces are painted only once a card leaves the deck
@@ -1963,7 +2001,7 @@ const Match = {
     p.deck.forEach(c => { c.zone = 'deck'; c.slot = null; c.locked = false; this.setAction(c, null); });
     Sound.whoosh(0.8, 0.2);
     Fx.float(p.area.deckAnchor.getWorldPosition(new THREE.Vector3()).setY(1), 'Discard shuffled into the deck', 'move');
-    setStatus(`${p.deckName} · Discard shuffled into the deck (${p.deck.filter(c => c.data.miasma).length} Miasma)`);
+    setStatus(`${p.deckName}'s deck ran out — the Discard pile is shuffled back in as the new deck (${p.deck.filter(c => c.data.miasma).length} Miasma among it)`);
   },
   // --- Miasma ---
   // Fly a card to a zone along an arc (it holds its pose until `delay` has passed).
@@ -1981,7 +2019,7 @@ const Match = {
       p.discard.push(c); out.push(c);
     }
     if (out.length) Fx.miasmaBurst(p, out.length, why);
-    else if (n > 0) setStatus(`${p.deckName} · no Miasma left in the pile`);
+    else if (n > 0) setStatus(`${p.deckName}: the Miasma pile is empty, so no Miasma is added`);
     return out;
   },
   // Miasma back to the pile. Two different things:
@@ -2191,7 +2229,7 @@ const Match = {
   setToken(p0, slot) {
     const a = p0.area, n = slot + 1, locked = this.lockedCount(p0);
     if (n < locked) {                                  // locked Defense cards hold slots 1…locked: the token can't go below them
-      Sound.error(); setStatus(`${locked} locked Defense card${locked > 1 ? 's' : ''} — the token can't go below slot ${locked}`);
+      Sound.error(); setStatus(`${locked} Defense card${locked > 1 ? 's are' : ' is'} still locked on your Willpower, so the coin can't go below slot ${locked}`);
       return;
     }
     a.tokenSlot = slot; Sound.thud(0.6);
@@ -2203,7 +2241,8 @@ const Match = {
     }
     if (p) this.arrange(p);
     if (back.length) Sound.whoosh(0.35, 0.12);
-    setStatus(`Willpower ${n} · play ${n} card${n > 1 ? 's' : ''} this turn` + (back.length ? ` · back to hand: ${back.join(', ')}` : ''));
+    setStatus(`Willpower set to ${n}: you can play ${n} card${n > 1 ? 's' : ''} this turn` + (back.length ? `. Back to the hand: ${back.join(', ')}` : ''));
+    if (p0 === this.me) this.seatGoal();
     if (p) this.shiftMiasma(p);
   },
   beginDrag() {
@@ -2275,7 +2314,7 @@ const Match = {
     const p = c.owner, level = p.area.tokenSlot + 1;
     // the token says how many cards this turn: only slots 1…level, filled left to right
     const slot = c.zone === 'slot' ? c.slot : p.slots.findIndex((s, i) => !s && i < level);
-    if (slot < 0) { Sound.error(); setStatus(`Willpower ${level}: ${level} card${level > 1 ? 's' : ''} this turn — move the token to play more`); return; }
+    if (slot < 0) { Sound.error(); setGoal(`Your Willpower is ${level}, so you can play only ${level} card${level > 1 ? 's' : ''} this turn. Move the coin to a higher slot to play more`); return; }
     if (c.zone === 'hand') p.hand.splice(p.hand.indexOf(c), 1);
     p.slots[slot] = c; c.zone = 'slot'; c.slot = slot;
     this.setAction(c, attr);
@@ -2283,7 +2322,7 @@ const Match = {
     if (this.inspect === c) { this.inspect = null; this.attrHover = null; }   // online: someone else's move never closes your card
     if (Play.active && p === this.me) Play.lookHand();      // back to the hand view
     Sound.thud(0.5);
-    if (p === this.me) setStatus('Turn: ' + this.turnSummary(p));
+    if (p === this.me) setStatus('Your plan this turn: ' + this.turnSummary(p));
   },
   // Awaken free action: the picked attribute is added to the Willpower group with the same attribute, or resolved before
   // every Willpower action when there's none. It has to be picked every turn (beginTurn clears it) unless the player
@@ -2326,11 +2365,11 @@ const Match = {
     locked.forEach((c, i) => { c.slot = i; });
     p.turn++;                                         // cards are drawn after the boss's turn, as its AI card says
     Sound.whoosh(0.45, 0.16); Sound.thud(0.45);
-    const parts = [`${p.area.player.name} · turn ${p.turn}`];
-    if (gone.length) parts.push(`discarded: ${gone.join(', ')}`);
-    if (locked.length) parts.push(`locked: ${locked.map(c => c.data.name).join(', ')}`);
-    if (pure.length) parts.push(`purified ${pure.length} Miasma`);
-    setStatus(parts.join(' · '));
+    const parts = [];
+    if (gone.length) parts.push(`${gone.join(', ')} ${gone.length === 1 ? 'goes' : 'go'} to the Discard`);
+    if (locked.length) parts.push(`${locked.map(c => c.data.name).join(', ')} ${locked.length === 1 ? 'stays' : 'stay'} locked as Defense`);
+    if (pure.length) parts.push(`${pure.length} Miasma ${pure.length === 1 ? 'is' : 'are'} purified from the hand`);
+    setStatus(`${p.deckName} ends their turn` + (parts.length ? ': ' + parts.join('; ') : ''));
     invalidate();
   },
   // Turn order: lowest movement on the awakened card plays first (ties: seat order); the boss always plays last.
@@ -2347,18 +2386,27 @@ const Match = {
   // When every player is ready the turn resolves in order (players by movement, then the boss).
   toggleReady(p = this.me) {
     if (!p || !this.started || this.resolving) return;
-    if (p.resting) { Sound.error(); setStatus(`${p.area.player.name} ${p.lostTurn ? 'lost this turn' : 'rests this turn'} — the boss's AI card picked who plays`); return; }
-    if (!p.ready && p.pawn && !p.pawn.placed) { Sound.error(); setStatus(`${p.area.player.name}: place your pawn first — click a free hex on the board`); return; }
+    if (p.resting) { Sound.error(); setStatus(`${p.area.player.name} ${p.lostTurn ? 'lost this turn' : 'sits this turn out'} — the boss's AI card chose who plays`); return; }
+    if (!p.ready && p.pawn && !p.pawn.placed) { Sound.error(); setGoal(`${p.area.player.name} (${p.deckName}): place your pawn on the board before getting ready — click a free hex`); return; }
     this.cancel();
     // going Ready without an Awaken attribute: use the remembered one, or show the Awaken card and ask for it
     const aw = p.awake;
     if (!p.ready && aw && !aw.action && !p.area.awakeRemember && Object.keys(attrRegions(aw.data)).length) {
       this.inspect = aw; this.awakePrompt = p;          // only on this screen: the pick that answers it is the move
       Sound.whoosh(0.3, 0.12); Sound.tick(1.1, 0.06);
-      setStatus(`${p.area.player.name} · pick your free Awaken attribute (${aw.data.name}) — then you're ready`);
+      setGoal(`${p.area.player.name} (${p.deckName}): pick the free bonus on your Awaken card to finish getting ready`);
       invalidate(); return;
     }
     this.setReady(p);
+  },
+  // The objective for the seat being played (its player's name in it, so in a solo game it always matches the seat):
+  // place your pawn → play cards and press Ready → (ready / resting / resolving: none)
+  seatGoal() {
+    const p = this.me;
+    if (!p || !this.started || this.resolving || p.resting || p.ready || !Net.mine(p)) { Chat.unpin(); return; }
+    const n = `${p.area.player.name} (${p.deckName})`;
+    setGoal(p.pawn && !p.pawn.placed ? `${n}: choose where your pawn starts — click a free hex on the board (or drag your pawn onto it)`
+      : `${n}: play cards from your hand onto your Willpower slots, then press Ready`);
   },
   // Ready on / off for p — a player move (sent to everyone online)
   setReady(p) {
@@ -2369,18 +2417,19 @@ const Match = {
     if (!p.ready && aw && !aw.action && p.area.awakeRemember) this.setAction(aw, p.area.awakeRemember);
     p.ready = !p.ready;
     if (p.ready && Play.active && Play.seat === p.index && Play.handView) { Play.handView = false; Play.bias = Play.biasX = 0; }   // Ready: leave the hand view
+    if (p === this.me) this.seatGoal();
     Sound.tick(p.ready ? 1.5 : 0.9, 0.07);
     const waiting = this.players.filter(q => !q.ready);
-    if (!p.ready) setStatus(`${p.area.player.name} is preparing again`);
+    if (!p.ready) setStatus(`${p.area.player.name} is no longer ready`);
     else if (waiting.length) {
-      setStatus(`${p.area.player.name} is ready · waiting for ${waiting.map(q => q.area.player.name).join(', ')}`);
+      setStatus(`${p.area.player.name} is ready. Still waiting for ${waiting.map(q => q.area.player.name).join(', ')}`);
       // alone in the room: Ready takes you on to the next seat that still has to get ready
       if (Net.solo() && Play.active && Play.seat === p.index) {
         const nx = waiting.find(q => q.index > p.index) || waiting[0];
         this.timers.push(setTimeout(() => { if (!this.resolving && !nx.ready) { Bird.on = false; Play.enter(nx.index); } }, 650));
       }
     }
-    else { setStatus('Everyone is ready'); this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 700)); }
+    else { Chat.unpin(); setStatus('Everyone is ready — the turn plays out'); this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 700)); }
     invalidate();
   },
   // --- Turn resolution: once everyone is ready, players act one at a time in turn order. Each player's Willpower
@@ -2400,12 +2449,12 @@ const Match = {
     for (const p of order) {
       if (!alive()) return;
       if (p.resting) {                                  // not picked to play this turn (or lost it): nothing to resolve
-        this.acting = { p, step: 'rest' }; setStatus(`${p.deckName} ${p.lostTurn ? 'lost this turn' : 'rests this turn'}`);
+        this.acting = { p, step: 'rest' }; setStatus(`${p.deckName} ${p.lostTurn ? 'lost this turn' : 'sits this turn out'}`);
         p.turn++; await wait(500); if (!alive()) return;
         continue;
       }
       this.acting = { p, step: '' };
-      setStatus(`${p.deckName} acts`);
+      setStatus(`${p.deckName}'s turn to act`);
       await wait(450); if (!alive()) return;
       for (const g of this.groups(p)) {
         this.acting = { p, step: g.action }; this.lit = g.cards; invalidate();
@@ -2443,14 +2492,15 @@ const Match = {
     if (nx.draw > 0) for (let k = 0; k < nx.draw; k++) this.players.forEach(p => this.drawLater(p, (t += 120)));
     Net.checkSync();
     const rest = this.players.filter(p => p.resting);
-    setStatus(`Turn ${this.turn} · ${nx.stunned ? 'boss stunned · ' : ''}playing: ${[...play].map(p => p.deckName).join(', ') || 'nobody'}` +
-      (rest.length ? ` · resting: ${rest.map(p => p.deckName + (p.lostTurn ? ' (lost turn)' : '')).join(', ')}` : '') +
-      ` · everyone draws ${nx.draw}`);
+    setStatus(`Turn ${this.turn} begins${nx.stunned ? ' (the boss is stunned)' : ''}. Playing: ${[...play].map(p => p.deckName).join(', ') || 'nobody'}` +
+      (rest.length ? `. Sitting out: ${rest.map(p => p.deckName + (p.lostTurn ? ' (lost the turn)' : '')).join(', ')}` : '') +
+      `. Everyone draws ${nx.draw} card${nx.draw === 1 ? '' : 's'}`);
     if (Play.active && this.me && this.me.resting) Fx.banner(`${this.me.area.player.name} rests`, this.me.lostTurn ? 'Hit by the boss: this player loses this turn.' : `The boss's card lets ${play.size} player${play.size === 1 ? '' : 's'} play this turn.`, null, 2600);
+    this.seatGoal();
     if (this.players.every(p => p.ready)) { this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 1600)); }   // nobody can play
   },
   // Stun / lost turn: the boss skips its next turn — no AI card is revealed (console: Triumph.Match.stunBoss())
-  stunBoss() { BOSS.stunned = true; Fx.float(Boss.top(), 'Stunned', 'miss', 1600); setStatus(`${BOSS.name} is stunned — it loses its next turn`); invalidate(); },
+  stunBoss() { BOSS.stunned = true; Fx.float(Boss.top(), 'Stunned', 'miss', 1600); setStatus(`${BOSS.name} is stunned and will skip its next turn`); invalidate(); },
   // --- Boss turn: reveal the top AI card and follow it (target → move → attack → effects, in the card's order)
   async bossTurn(alive) {
     await BossPlan.settle(); if (!alive()) return null;    // a look-at-target turn in progress ends first (same facing everywhere)
@@ -2459,14 +2509,14 @@ const Match = {
       BOSS.stunned = false;
       Fx.float(Boss.top(), 'Stunned · loses its turn', 'miss', 1800); Sound.clank();
       Fx.banner(`${BOSS.name} is stunned`, 'No AI card is revealed. Next turn 2 random players play and nobody draws.', null, 2600);
-      setStatus(`${BOSS.name} is stunned — no AI card revealed`);
+      setStatus(`${BOSS.name} is stunned and does nothing this turn`);
       await wait(2000);
       return { players: 2, draw: 0, stunned: true };
     }
     const card = await BossCard.revealNext(); if (!alive()) return null;
     if (!card) return { players: this.players.length, draw: 0 };
     const d = card.data;
-    Fx.banner(`${BOSS.name} · AI card ${d.id}`, d.actions.map((a, i) => `${i + 1}. ${TriumphBossAI.actionText(a)}`).join('   '), `next turn: ${d.players} play · draw ${d.draw}`, 3200);
+    Fx.banner(`${BOSS.name} · AI card ${d.id}`, d.actions.map((a, i) => `${i + 1}. ${TriumphBossAI.actionText(a)}`).join('   '), `Next turn: ${d.players} player${d.players === 1 ? '' : 's'} act and everyone draws ${d.draw}`, 3200);
     await wait(1400); if (!alive()) return null;
     const st = { target: null, hits: [] };
     for (const a of d.actions) {
@@ -2513,7 +2563,7 @@ const Match = {
     Fx.ring(Pawns.top(pick).setY(THICK + 0.05), '#ff6b7a', 900);
     Fx.float(Pawns.top(pick), `Target · the ${kind}`, 'hurt', 1500);
     Sound.tick(0.6, 0.1);
-    setStatus(`${BOSS.name} targets ${pick.player.deckName} — the ${kind} (${best} away)`);
+    setStatus(`${BOSS.name} goes after ${pick.player.deckName}, the ${kind} player (${best} hex${best === 1 ? '' : 'es'} away)`);
     await Boss.turnTo(Boss.facingToward(pick.q, pick.r));
     await wait(500);
     return pick;
@@ -2535,7 +2585,7 @@ const Match = {
       await Boss.walk(...next); moved++;
       if (st.target) await Boss.turnTo(Boss.facingToward(st.target.q, st.target.r), 160);
     }
-    setStatus(`${BOSS.name} moves ${moved}/${steps} ${TriumphBossAI.SIDE_NAMES[dir].toLowerCase()}` + (moved < steps ? ' (blocked)' : ''));
+    setStatus(`${BOSS.name} moves ${moved} hex${moved === 1 ? '' : 'es'} ${TriumphBossAI.SIDE_NAMES[dir].toLowerCase()}${moved < steps ? ` (blocked — it wanted ${steps})` : ''}` + (moved < steps ? ' (blocked)' : ''));
     if (!moved) Fx.float(Boss.top(), 'Blocked', 'miss', 1200);
     await wait(300);
   },
@@ -2551,8 +2601,8 @@ const Match = {
     const hits = this.bossPawns().filter(pw => keys.has(Grid.key(pw.q, pw.r))).map(pw => pw.player);
     const bossAt = Grid.hexCenter(Boss.q, Boss.r);
     hits.forEach(p => Pawns.knockback(p.pawn, bossAt));   // blown back by the blast, then they walk home
-    if (!hits.length) { Fx.float(Boss.top(), 'Missed', 'miss', 1300); setStatus(`${BOSS.name} attacks ${TriumphBossAI.sidesLabel(d.sides).toLowerCase()} — nobody there`); }
-    else if (dmg <= 0) { hits.forEach(p => Fx.float(Pawns.top(p.pawn), 'No damage', 'miss', 1300)); setStatus(`${BOSS.name} hits ${hits.map(p => p.deckName).join(', ')} for 0 (no crystals)`); }
+    if (!hits.length) { Fx.float(Boss.top(), 'Missed', 'miss', 1300); setStatus(`${BOSS.name} attacks ${TriumphBossAI.sidesLabel(d.sides).toLowerCase()}, but nobody is standing there`); }
+    else if (dmg <= 0) { hits.forEach(p => Fx.float(Pawns.top(p.pawn), 'No damage', 'miss', 1300)); setStatus(`${BOSS.name} hits ${hits.map(p => p.deckName).join(', ')}, but deals no damage — there are no crystals on the board`); }
     else for (const p of hits) await this.attackPlayer(p, dmg, BOSS.name);
     await fade; if (ep !== this.epoch) return [];
     Boss.showAttack(null);
@@ -2580,7 +2630,7 @@ const Match = {
       }
       if (L === 'loseTurn') for (const p of st.hits) { p.skipNext = true; Fx.float(Pawns.top(p.pawn), 'Loses next turn', 'hurt big', 1800); await wait(300); }
     }
-    if (logic.some(l => l.startsWith('crystal'))) setStatus(`${BOSS.name} · ${Crystals.count()} crystal${Crystals.count() === 1 ? '' : 's'} on the board`);
+    if (logic.some(l => l.startsWith('crystal'))) setStatus(`There ${Crystals.count() === 1 ? 'is' : 'are'} now ${Crystals.count()} crystal${Crystals.count() === 1 ? '' : 's'} on the board`);
     await wait(logic.length ? 900 : 1800);
   },
   // Willpower cards in slot order, split into runs of the same attribute (spells one by one); locked Defense already resolved
@@ -2628,7 +2678,7 @@ const Match = {
     if (!hit) {
       Fx.float(Pawns.top(pw), 'Out of range', 'miss', 1500);
       Sound.whoosh(0.35, 0.16);
-      setStatus(`${name} attacks the air — ${t.name} is ${t.dist} away${inLine(pw.q, pw.r, t.q, t.r) ? '' : ', not in a straight line'}, reach ${reach} · attack lost`);
+      setStatus(`${name}'s attack misses: ${t.name} is ${t.dist} hex${t.dist === 1 ? '' : 'es'} away${inLine(pw.q, pw.r, t.q, t.r) ? '' : ' and not in a straight line'}, but the attack only reaches ${reach}`);
       await wait(900); return;
     }
     // area cards: the targets adjacent to the one attacked (boss, crystals — other players are never hit)
@@ -2637,8 +2687,8 @@ const Match = {
     const extra = full || split ? this.adjacentTargets(t) : [];
     const each = split && !full && extra.length ? Math.floor(dmg / (1 + extra.length)) : dmg;
     if (extra.length) {
-      Fx.ring(Grid.hexCenter(t.q, t.r).setY(THICK + 0.05), '#ffb36b', 900);
-      setStatus(`${name}'s attack also hits ${extra.length} adjacent target${extra.length === 1 ? '' : 's'}` + (each !== dmg ? ` · ${dmg} split → ${each} each` : ''));
+      Fx.ring(W(Grid.hexCenter(t.q, t.r).setY(THICK + 0.05)), '#ffb36b', 900);
+      setStatus(`${name}'s attack also hits ${extra.length} target${extra.length === 1 ? '' : 's'} next to it` + (each !== dmg ? ` · ${dmg} split → ${each} each` : ''));
       await wait(500);
     }
     // the boss's armor side is read from where the blow comes from: the attacker for the main target, the main target's hex for a splash
@@ -2661,7 +2711,7 @@ const Match = {
     if (t.kind === 'crystal') {                       // a crystal has 1 life: any hit breaks it and the attacker keeps it
       if (dmg < 1 || !Crystals.has(t.q, t.r)) return;
       Crystals.collect(t.q, t.r, p);
-      setStatus(`${p.deckName} breaks a crystal · ${p.crystals.length} collected`);
+      setStatus(`${p.deckName} breaks a crystal and collects it (${p.crystals.length} so far)`);
       await wait(1100); return;
     }
     if (dmg < 1) { Fx.float(Boss.top(), 'No damage', 'miss', 1200); await wait(500); return; }
@@ -2678,20 +2728,20 @@ const Match = {
       Fx.float(Boss.top(), `−${dmg}`, 'dmg big', 1600);
       Fx.float(Boss.top().setY(THICK + 2.1 * MINI_R), 'Core hit', 'dmg', 1500);
       Sound.thud(1); Sound.thud(0.8);
-      setStatus(`${name} strikes ${t.name}'s exposed core (${sname}) for ${dmg}` + (BOSS.life ? ` · ${BOSS.life}/${BOSS.maxLife}` : ` · ${t.name} is defeated`));
+      setStatus(`${name} hits ${t.name}'s exposed core from the ${sname.toLowerCase()} for ${dmg} damage` + (BOSS.life ? ` — ${BOSS.life} of ${BOSS.maxLife} life left` : ` — ${t.name} is defeated!`));
       await wait(900);
       BOSS.broken = {}; Boss.updateArmor();
       Fx.float(Boss.top(), 'Armor regenerates', 'def', 1600); Sound.clank();
     } else if (dmg < v) {
       Fx.float(Boss.top(), `${sname} armor ${v} holds`, 'miss', 1600);
       Sound.clank();
-      setStatus(`${name} attacks ${t.name}'s ${sname.toLowerCase()} armor: ${dmg} < ${v} · nothing happens`);
+      setStatus(`${name} attacks ${t.name}'s ${sname.toLowerCase()} armor with ${dmg}, but it takes ${v} to break it — no effect`);
     } else {
       BOSS.broken[side] = true; Boss.updateArmor(); Boss.crack();
       Fx.ring(Boss.top().setY(THICK + 0.05), '#ff6b7a', 800);
       Fx.float(Boss.top(), `${sname} armor broken`, 'dmg big', 1800);
       Sound.crack();
-      setStatus(`${name} breaks ${t.name}'s ${sname.toLowerCase()} armor (${v}) · core exposed from that side`);
+      setStatus(`${name} breaks ${t.name}'s ${sname.toLowerCase()} armor (${v}) — the core can now be hit from that side`);
       if (dmg > v) {
         await wait(700);
         this.generateMiasma(p, dmg - v, `excess damage · ${dmg} vs armor ${v}`);
@@ -2706,7 +2756,7 @@ const Match = {
     Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#b9a4ff');
     Fx.float(Pawns.top(p.pawn), `Defense ${v} · on guard`, 'def');
     Sound.thud(0.5);
-    setStatus(`${p.deckName} · Defense ${v} locked — used only if attacked`);
+    setStatus(`${p.deckName} raises Defense ${v}. It stays on the Willpower and only counts if they're attacked`);
     await wait(1100);
   },
   async doMove(p, cards) {
@@ -2742,7 +2792,7 @@ const Match = {
     Fx.banner(`✦ ${c.data.name} equipped`, c.data.description || '', 'Artifact · active every turn', 2400);
     Fx.float(Pawns.top(p.pawn), `${c.data.name} equipped`, 'def', 1500);
     Sound.whoosh(0.5, 0.16); Sound.pickup();
-    setStatus(`${p.deckName} equips ${c.data.name} · active every turn`);
+    setStatus(`${p.deckName} equips ${c.data.name} — it now works every turn`);
     await wait(1300);
   },
   // Sleeve pile (Astruca): its tokens add to the player's next standard action (Attack / Defense / Movement); then the
@@ -2753,7 +2803,7 @@ const Match = {
     cards.forEach((c, k) => { p.discard.push(c); this.fly(c, 'discard', 200 + k * 140, { dur: 700, arc: 1.4, spin: Math.PI }); });
     SleeveDie.update(p);
     Fx.float(Pawns.top(p.pawn).setY(THICK + 1.9 * MINI_R), `+${n} ${what} (sleeve)`, 'def', 1600);
-    setStatus(`${p.deckName} · sleeve: +${n} to ${what} · the sleeve goes to the Discard`);
+    setStatus(`${p.deckName} adds +${n} to ${what} from the sleeve, then the sleeve cards go to the Discard`);
     return n;
   },
   // after an attack lands on the boss: the card's `attack:` effects (Balastra's Miasma) and a pending "next attack stuns"
@@ -2818,18 +2868,18 @@ const Match = {
       Fx.ring(Pawns.top(pw).setY(THICK + 0.05), '#ff6b7a', 700);
       Fx.float(Pawns.top(pw), `−${excess}`, 'hurt big', 1600);
       Sound.thud(1);
-      setStatus(`${from} hits ${p.deckName} for ${dmg}` + (dv ? ` · ${dv} blocked` : '') + ` · ${excess} damage · life ${p.life}`);
+      setStatus(`${from} hits ${p.deckName} for ${dmg} damage` + (dv ? ` · ${dv} blocked` : '') + ` · ${excess} damage · life ${p.life}`);
     } else {
       Fx.float(Pawns.top(pw), 'Blocked', 'def', 1400);
-      setStatus(`${from} hits ${p.deckName} for ${dmg} · all blocked by Defense ${dv}`);
+      setStatus(`${from} attacks ${p.deckName} for ${dmg}, but Defense ${dv} blocks all of it`);
     }
     invalidate();
     await wait(900);
   },
   turnSummary(p) {
-    const s = p.slots.map((c, i) => c ? `${i + 1} ${this.actionLabel(c)}` : null).filter(Boolean);
-    if (p.awake && p.awake.action) s.unshift(`Awaken ${this.actionLabel(p.awake)} (free)`);
-    return s.join(' · ') || '—';
+    const s = p.slots.map((c, i) => c ? `slot ${i + 1} ${this.actionLabel(c)}` : null).filter(Boolean);
+    if (p.awake && p.awake.action) s.unshift(`Awaken (free) ${this.actionLabel(p.awake)}`);
+    return s.join(', ') || 'nothing yet';
   },
   // Attribute under the pointer on the inspected card
   attrAt() {
@@ -2877,7 +2927,8 @@ const Play = {
     this.press = null; Bird.on = false;
     if (!this.active) { _e.setFromQuaternion(camera.quaternion, 'YXZ'); this.pitch = _e.x; this.yaw = _e.y; }   // start from the current view
     this.active = true; controls.enabled = false; camGoal.active = false;
-    const me = Match.me; setStatus(`${a.player.name}'s seat` + (me ? ` · ${me.deckName}` : ''));
+    const me = Match.me; setStatus(`You're at ${a.player.name}'s seat` + (me ? ` (${me.deckName})` : ''));
+    Match.seatGoal();                                   // the objective now names this seat's player
     hover = null; ring.visible = slotRing.visible = false; Tip.set(0);
     invalidate();
   },
@@ -2954,7 +3005,7 @@ function frameBoard() {
   if (!innerWidth || !innerHeight) { framePending = true; return; }
   framePending = false;
   Bird.on = false;
-  const box = Board.bounds(); if (box.isEmpty()) return;
+  const box = Board.worldBounds(); if (box.isEmpty()) return;
   const unplaced = [...Board.tiles.values()].filter(t => !t.placed).length;
   for (let i = 0; i < unplaced; i++) {
     const p = trayPosition(i);
@@ -2963,7 +3014,7 @@ function frameBoard() {
   }
   box.union(Seats.bounds());                                  // keep every Willpower board in view
   if (BossCard.card) box.union(BossCard.bounds());            // and the boss's armor card
-  frameBox(box, DEFAULT_DIR.clone().applyAxisAngle(_yAxis, Seats.angle || 0));   // turned with the table (rotate arrows)
+  frameBox(box, DEFAULT_DIR);
 }
 // Exact fit: find the smallest camera distance (along `dir`) at which every corner of the box
 // projects inside the screen, minus the toolbar and a small margin; then glide there.
@@ -3003,14 +3054,13 @@ const Bird = {
       box = new THREE.Box3().setFromObject(area.wpBoard);
       const r = area.group.rotation.y; toward = new THREE.Vector3(Math.sin(r), 0, Math.cos(r));   // its player's side → bottom of the screen
     } else {
-      box = frame || Board.bounds(); if (box.isEmpty()) return;
+      box = frame || Board.worldBounds(); if (box.isEmpty()) return;
       box.min.x -= SQ3 / 2 * R; box.max.x += SQ3 / 2 * R; box.min.z -= R; box.max.z += R;
       const me = Seats.areas[Play.seat], r = me ? me.group.rotation.y : 0; toward = new THREE.Vector3(Math.sin(r), 0, Math.cos(r));
     }
     frameBox(box, new THREE.Vector3(0, 1, 0).addScaledVector(toward, 0.02).normalize(), kind === 'willpower' ? 0.85 : 0.9);
-    this.on = true; this.back = back;
+    this.on = true; this.back = back; this.kind = kind;
     Sound.whoosh(0.4, 0.12);
-    setStatus(kind === 'willpower' ? `Bird view · ${area.player.name} Willpower` : 'Bird view · board');
   },
   exit() {
     const back = this.back; this.on = false; this.back = null;
@@ -3044,6 +3094,7 @@ function sendUnplacedToTray(animate = true) {
 let firstLayout = true;
 function applyLayout(tiles, label) {
   const errors = [];
+  BoardTurn.reset();
   Board.tiles.forEach(t => Board.lift(t));
   Object.entries(tiles).forEach(([l, [q, r]]) => {
     const t = Board.tiles.get(l);
@@ -3070,6 +3121,7 @@ function applyLayout(tiles, label) {
 /* ================================================================== */
 const $ = id => document.getElementById(id);
 const setStatus = s => Chat.add(s);   // every status message goes to the chat log (bottom left)
+const setGoal = s => Chat.add(s, { goal: true });   // an objective: what the player should do now — yellow, pinned until the next one
 // ---- toolbar + board flyout
 let panelOpen = false;
 function setPanel(open) {
@@ -3091,7 +3143,7 @@ const newMatch = async () => {
   if (Net.on) { if (Net.host) Net.startMatch(); else { Sound.error(); setStatus('Online: only the host starts a new match'); } return; }
   if (await Match.start() && !Play.active) Play.enter();
 };
-$('matchBtn').onclick = () => { setPanel(false); newMatch(); };
+$('matchBtn').onclick = () => { setPanel(false); if (Net.on && !Net.host) newMatch(); else Start.newCampaign(); };   // the host / offline: the new-campaign wizard
 const openCards = () => { Sound.tick(1.3, 0.05); window.open(new URL('../cards/', location.href), 'triumph-cards'); };
 $('cardsBtn').onclick = openCards;
 function allPresets() { return [...BUILTIN_PRESETS, ...loadCustom().map(p => ({ ...p, custom: true }))]; }
@@ -3175,7 +3227,7 @@ function pick() {
   raycaster.setFromCamera(mouse, camera);
   // 1) Tiles on the board: O(1) lookup in the grid occupancy map — no triangle tests.
   if (raycaster.ray.intersectPlane(topPlane, hitP)) {
-    const o = Board.occ.get(Grid.key(...Grid.hexAt(hitP.x, hitP.z)));
+    const o = Board.occ.get(Grid.key(...Grid.hexAt(...xzOf(toBoard(hitP.clone())))));
     if (o && !o.tile.anim) {
       // a flipped tile is mirrored left/right, so grid hex 2 is printed hex 3 underneath
       const idx = o.tile.flipped && o.idx ? 3 - o.idx : o.idx;
@@ -3204,7 +3256,7 @@ function setMouse(e) {
 
 const cv = renderer.domElement;
 cv.addEventListener('pointermove', e => {
-  setMouse(e); pointerIn = true; hoverDirty = true; RotArrows.check();
+  setMouse(e); pointerIn = true; hoverDirty = true; RotStones.check();
   if (Pawns.drag) { Pawns.move(e); invalidate(); return; }
   if (Play.active) {
     const pr = Play.press;                 // no panning in the seat view — just note that it became a drag
@@ -3235,41 +3287,77 @@ cv.addEventListener('pointermove', e => {
   }
   invalidate();
 });
-cv.addEventListener('pointerleave', () => { pointerIn = false; hoverDirty = true; RotArrows.later(); });
-// Rotate arrows: shown at the board's bottom-right corner (on screen) while the pointer is over the board;
-// they turn the table one hex side round the board, clockwise / anticlockwise (Seats.turn)
-const RotArrows = (() => {
-  const el = document.createElement('div'); el.id = 'rotArrows';
-  el.innerHTML = '<button data-d="-1" title="Rotate the board anticlockwise">⟲</button><button data-d="1" title="Rotate the board clockwise">⟳</button>';
-  document.body.appendChild(el);
-  let timer = 0, inside = false;
-  el.addEventListener('pointerenter', () => { inside = true; clearTimeout(timer); });
-  el.addEventListener('pointerleave', () => { inside = false; R.later(); });
-  ['pointerdown', 'wheel'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
-  el.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); Seats.turn(+b.dataset.d); setTimeout(() => R.place(), 900); });
-  const v = new THREE.Vector3();
-  const R = {
+cv.addEventListener('pointerleave', () => { pointerIn = false; hoverDirty = true; RotStones.check(); });
+// Rotate stones: two carved stones lying on the table at the board's bottom-right corner (between Player 1's mat and
+// the right seat). Their arrows glow softly during a match, brighter while the pointer is over the board, brightest
+// under the pointer; a click turns the board one hex side (BoardTurn) — anticlockwise (left stone) or clockwise.
+const RotStones = (() => {
+  const arrowTex = dir => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    g.translate(128, 128); if (dir < 0) g.scale(-1, 1);
+    g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 22; g.shadowColor = '#fff'; g.shadowBlur = 10;
+    const a0 = -Math.PI * 0.85, a1 = Math.PI * 0.45, rr = 70;
+    g.beginPath(); g.arc(0, 0, rr, a0, a1); g.stroke();
+    const ex = Math.cos(a1) * rr, ey = Math.sin(a1) * rr, tx = -Math.sin(a1), ty = Math.cos(a1);   // arrow head at the arc's end, pointing along it
+    g.beginPath(); g.moveTo(ex + tx * 34, ey + ty * 34); g.lineTo(ex - ty * 30 - tx * 10, ey + tx * 30 - ty * 10); g.lineTo(ex + ty * 30 - tx * 10, ey - tx * 30 - ty * 10); g.closePath(); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#4a4556', roughness: 0.82, metalness: 0.05 });
+  const body = new THREE.CylinderGeometry(0.6, 0.7, 0.24, 7);                  // a rough heptagonal stone
+  const capGeo = new THREE.CircleGeometry(0.5, 40).rotateX(-Math.PI / 2);
+  const stones = [-1, 1].map(dir => {
+    const g = new THREE.Group(), m = new THREE.Mesh(body, stoneMat);
+    m.position.y = 0.12; m.rotation.y = dir * 0.4; m.castShadow = m.receiveShadow = true;
+    const glow = new THREE.MeshBasicMaterial({ map: arrowTex(dir), color: '#8fe6ff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const cap = new THREE.Mesh(capGeo, glow); cap.position.y = 0.245; cap.renderOrder = 3;
+    g.add(m, cap); g.scale.setScalar(1.3); g.userData = { dir, glow, lift: 0 }; g.visible = false; scene.add(g);
+    return g;
+  });
+  let overBoard = false, timer = 0;
+  const S = {
+    hot: 0,                                          // the stone under the pointer: -1 anticlockwise, 1 clockwise, 0 none
+    // at the board's bottom-right, just outside the circle its corners sweep while it turns (so the turning board
+    // never passes over them), side by side along that circle
     place() {
-      let mx = -Infinity, my = -Infinity;
-      Board.occ.forEach((_, key) => {
-        const [q, r] = key.split(',').map(Number); v.copy(Grid.hexCenter(q, r)).setY(THICK).project(camera);
-        if (v.z > 1) return; mx = Math.max(mx, (v.x + 1) / 2 * innerWidth); my = Math.max(my, (1 - v.y) / 2 * innerHeight);
-      });
-      if (mx === -Infinity) return false;
-      el.style.left = Math.min(innerWidth - 96, mx - 20) + 'px'; el.style.top = Math.min(innerHeight - 50, my - 10) + 'px';
-      return true;
+      const b = Board.bounds(); if (b.isEmpty()) return;
+      const c = b.getCenter(new THREE.Vector3()).setY(0); let rad = 0;
+      Board.occ.forEach((_, key) => { rad = Math.max(rad, Grid.hexCenter(...key.split(',').map(Number)).distanceTo(c)); });
+      rad += R + 1.25;
+      const a = Math.atan2(0.62, 1), step = 2.05 / rad;                 // bottom-right; one stone width apart · clockwise stone the lower one
+      [a - step / 2, a + step / 2].forEach((t, i) => stones[i].position.set(c.x + Math.cos(t) * rad, 0, c.z + Math.sin(t) * rad));
+      renderer.shadowMap.needsUpdate = true; invalidate();
+    },
+    pick() {
+      if (!Match.started) return 0;
+      raycaster.setFromCamera(mouse, camera);
+      const h = raycaster.intersectObjects(stones, true)[0];
+      return h ? h.object.parent.userData.dir : 0;
     },
     check() {
-      if (drag || Pawns.drag || Move.st || Aim.st) return this.later();
-      raycaster.setFromCamera(mouse, camera);
-      if (raycaster.ray.intersectPlane(topPlane, hitP) && Board.occ.has(Grid.key(...Grid.hexAt(hitP.x, hitP.z)))) {
-        clearTimeout(timer); timer = 0;
-        if (this.place()) el.classList.add('on');          // follows the board while the camera glides
-      } else this.later();
+      const busy = drag || Pawns.drag || Move.st || Aim.st || !pointerIn;
+      const hot = busy ? 0 : this.pick();
+      if (hot !== this.hot) { this.hot = hot; if (hot) Sound.tick(1.3, 0.05); invalidate(); }
+      let over = false;
+      if (!busy) { raycaster.setFromCamera(mouse, camera); over = !!(raycaster.ray.intersectPlane(topPlane, hitP) && Board.occ.has(Grid.key(...Grid.hexAt(...xzOf(toBoard(hitP.clone())))))); }
+      if (over || hot) { clearTimeout(timer); timer = 0; if (!overBoard) { overBoard = true; invalidate(); } }
+      else if (overBoard && !timer) timer = setTimeout(() => { timer = 0; overBoard = false; invalidate(); }, 900);
     },
-    later() { if (!timer && !inside) timer = setTimeout(() => { timer = 0; if (!inside) el.classList.remove('on'); }, 700); },
+    click() { if (!this.hot) return false; BoardTurn.turn(this.hot); this.stones.forEach(s => { s.userData.lift = s.userData.dir === this.hot ? 1 : s.userData.lift; }); return true; },
+    stones,
+    step() {                                         // glow + press animation; true while changing
+      let moving = false;
+      stones.forEach(s => {
+        s.visible = !!Match.started;
+        const u = s.userData, goal = !Match.started ? 0 : this.hot === u.dir ? 1 : overBoard || BoardTurn.t0 ? 0.7 : 0.28;
+        if (Math.abs(u.glow.opacity - goal) > 0.004) { u.glow.opacity += (goal - u.glow.opacity) * 0.15; moving = true; }
+        const y = u.lift > 0.01 ? -0.06 * Math.sin(Math.PI * u.lift) : 0;                       // pressed: sinks a little
+        if (u.lift > 0) { u.lift = Math.max(0, u.lift - 0.06); moving = true; }
+        s.position.y = y;
+      });
+      return moving;
+    },
   };
-  return R;
+  return S;
 })();
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // no autoscroll on wheel-press
@@ -3311,6 +3399,7 @@ cv.addEventListener('pointerdown', e => {
   // during a match the board is fixed: a tile can't be dragged (a click on it still opens the bird view)
   if (!h || Match.started) { tableClick = { sx: e.clientX, sy: e.clientY }; return; }   // acted on at release if it was a click, not an orbit drag
   if (h.tile.anim) return;
+  BoardTurn.reset();                                          // tiles are dragged on the unturned board
   const p = planePoint(); if (!p) return;
   const t = h.tile;
   drag = { tile: t, offset: t.root.position.clone().sub(p).setY(0), from: t.placed ? [t.q, t.r] : null,
@@ -3406,32 +3495,38 @@ $('saveTool').onclick = () => Campaign.download();
    last few; clicking opens the whole match's log (scrollable, dark fill). Kept in the campaign (Campaign.log). ---- */
 const Chat = {
   el: $('chat'), list: $('chatList'), open: false, last: '', lastT: 0,
+  goalText: '',
   add(text, o = {}) {
     if (!text) return;
+    if (o.goal && text === this.goalText && this.list.querySelector('.ln.pinned')) return;   // that objective is already pinned
+    if (o.goal) this.goalText = text;
     const now = Date.now(), key = (o.title || '') + text;
     if (key === this.last && now - this.lastT < 1500) return;          // the same line twice in a row
     this.last = key; this.lastT = now;
     const e = { t: now, turn: Match.started ? Match.turn : 0, match: Campaign.matchNo, text: String(text) };
     if (o.title) e.title = o.title;
     if (/^⚠/.test(e.text)) e.warn = true;
+    if (o.goal) e.goal = true;
     Campaign.log.push(e); Campaign.dirty();
     this.line(e, true);
   },
   line(e, fresh) {
     const prev = this.list.lastElementChild;
     if (prev && prev.dataset.turn !== String(e.turn) && e.turn) this.list.appendChild(Object.assign(document.createElement('div'), { className: 'ln turn', textContent: `Turn ${e.turn}` }));
-    const d = document.createElement('div'); d.className = 'ln' + (e.warn ? ' warn' : ''); d.dataset.turn = e.turn;
+    const d = document.createElement('div'); d.className = 'ln' + (e.warn ? ' warn' : '') + (e.goal ? ' goal' : ''); d.dataset.turn = e.turn;
+    if (e.goal && fresh) { this.list.querySelectorAll('.ln.pinned').forEach(x => x.classList.remove('pinned')); d.classList.add('pinned'); }   // the new objective replaces the pinned one
     d.innerHTML = (e.title ? `<b>${esc(e.title)}</b> · ` : '') + esc(e.text);
     this.list.appendChild(d);
     [...this.list.querySelectorAll('.ln:not(.turn)')].forEach((x, i, all) => x.classList.toggle('recent', i >= all.length - 6));
     while (this.list.childElementCount > 600) this.list.firstElementChild.remove();
     if (fresh && !this.open) {
       d.classList.add('fresh');
-      setTimeout(() => d.classList.add('fading'), 3000);
-      setTimeout(() => d.classList.remove('fresh', 'fading'), 3600);
+      setTimeout(() => d.classList.add('fading'), 7000);     // stays 7 s (was 3 s), then fades
+      setTimeout(() => d.classList.remove('fresh', 'fading'), 7800);
     }
     if (this.open) this.list.scrollTop = this.list.scrollHeight;
   },
+  unpin() { this.goalText = ''; this.list.querySelectorAll('.ln.pinned').forEach(x => x.classList.remove('pinned')); },
   // the log shown = this match's lines (a new match starts a fresh page; older ones stay in the save)
   render() { this.list.innerHTML = ''; Campaign.log.filter(e => e.match === Campaign.matchNo).forEach(e => this.line(e, false)); },
   toggle(on = !this.open) {
@@ -3568,6 +3663,7 @@ function pickWillpower() {
 // A plain click on something that isn't a card or a dragged tile:
 // Willpower → bird view on it · board tile → bird view on the board · table → leave the bird / seat view (or reset the camera).
 function clickTable(fromSeat) {
+  if (RotStones.click()) return;
   if (deployClick()) return;
   const wp = fromSeat ? pickWillpower() : null;            // only your own Willpower board, from the seat (hand) view
   if (wp && wp === Seats.areas[Play.seat]) { Bird.enter('willpower', wp); return; }
@@ -3584,9 +3680,9 @@ function deployClick() {
   const p = Match.me; if (!p || !p.pawn || p.pawn.placed || Match.resolving || !Net.mine(p)) return false;
   raycaster.setFromCamera(mouse, camera);
   if (!raycaster.ray.intersectPlane(topPlane, hitP)) return false;
-  const [q, r] = Grid.hexAt(hitP.x, hitP.z);
+  const [q, r] = Grid.hexAt(...xzOf(toBoard(hitP.clone())));
   if (!Board.occ.has(Grid.key(q, r))) return false;
-  if (!Pawns.valid(p.pawn, q, r)) { Sound.error(); setStatus('That hex is taken — pick a free one'); return true; }
+  if (!Pawns.valid(p.pawn, q, r)) { Sound.error(); setGoal('That hex is taken — pick a free one'); return true; }
   Match.placePawn(p, q, r); return true;
 }
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -3623,6 +3719,7 @@ function showSlotRing(area, slot) {
 // Seat view hover: hand/slot cards first, then the Willpower slot under a dragged card, then slots / deck.
 function updatePlayHover() {
   if (BossCard.hover) { BossCard.hover = null; invalidate(); }   // free-camera hover only; the seat view lights it through Match.hover
+  if (RotStones.hot && !Match.drag && !Match.tokenDrag) { hover = null; slotRing.visible = false; Match.hover = null; Pawns.hover = null; coordEl.textContent = RotStones.hot > 0 ? 'Turn the board clockwise' : 'Turn the board anticlockwise'; Tip.set(1); cv.style.cursor = 'pointer'; return; }
   const me = Match.me, d = Match.drag, td = Match.tokenDrag;
   if (td && td.moved) {
     if (td.slot !== (hover && hover.slot)) Sound.tick(td.slot === null ? 0.7 : 0.8 + td.slot * 0.1);
@@ -3700,6 +3797,7 @@ function updatePlayHover() {
 
 function updateHover() {
   if (Move.st) { Move.hover(); return; }
+  if (RotStones.hot && !drag) { hover = null; ring.visible = false; coordEl.textContent = RotStones.hot > 0 ? 'Turn the board clockwise' : 'Turn the board anticlockwise'; Tip.set(1); cv.style.cursor = 'pointer'; return; }
   if (Aim.st) { Aim.hover(); return; }                    // movement step: only the lit hexes / facing around the pawn
   const h = (pointerIn && !drag) ? pick() : null;           // tiles only: Willpower slots aren't interactive out of a seat
   const same = h && hover && h.tile === hover.tile && h.idx === hover.idx && h.area === hover.area && h.slot === hover.slot;
@@ -3881,7 +3979,7 @@ const TurnUI = {
       </div>`;
     });
     const bHp = chip('boss', 'life', `<span class="tpStat hp" title="Life">♥ <b>${BOSS.life}/${BOSS.maxLife}</b></span>`);
-    const bStats = [...bossLines(top).map(([k, v]) => chip('boss', k, `<span class="tpStat">${k} <b>${esc(v)}</b></span>`))];
+    const bStats = [];                                // target / attack / range: removed from the summary (user's call, 2026-12-06) — the AI deck shows them
     const bNow = ac && ac.boss && ac.step ? `<div class="tpNow">${{ target: 'targeting…', move: 'moving…', attack: 'attacking…', effect: 'effect…' }[ac.step] || ''}</div>` : '';
     rows.push(`<div class="tpItem boss${ac && ac.boss ? ' acting' : ''}${rowFx('boss', bHp.replace(/ bump/g, '') + bStats.join('').replace(/ bump/g, '') + bNow)}" style="--pc:#a8454f">
         <div class="tpName"><small>${ORDINAL(order.length + 1)}</small>${(h => h ? `<i style="--ic:${iconURL(h.icon)}"></i>` : '')(houses.find(h => h.id === BOSS.house))}${esc(BOSS.name)}${bHp}</div>
@@ -3889,7 +3987,7 @@ const TurnUI = {
       </div>`);
     this.prev = cur;
     const playing = order.filter(p => !p.resting);
-    this.el.innerHTML = `<div class="tpMore"><div><div class="tpHead"><b>Turn ${Match.turn}</b><span>${Match.resolving ? 'resolving' : `${playing.filter(p => p.ready).length}/${playing.length} ready`}</span></div>` +
+    this.el.innerHTML = `<div class="tpMore"><div><div class="tpHead"><b>Turn ${Match.turn}</b>${Match.resolving ? '<span>resolving</span>' : ''}</div>` +
       (Match.next ? `<div class="tpNext">${Match.next.stunned ? 'boss stunned · ' : ''}${playing.length}/${order.length} play · drew ${Match.next.draw}</div>` : '') +
       `</div></div><div class="tpList">${rows.join('')}</div>`;
   },
@@ -3908,7 +4006,8 @@ Match.placePawn = function (p, q, r) {
   const first = !pw.placed;
   Pawns.place(pw, q, r); Sound.thud(0.6);
   const left = Pawns.undeployed();
-  setStatus(first ? `${p.area.player.name} deployed${left.length ? ` · waiting for ${left.map(o => o.area.player.name).join(', ')} to place their pawn` : ''}` : `${p.area.player.name} · pawn → (${q}, ${r})`);
+  if (p === Match.me) Match.timers.push(setTimeout(() => Match.seatGoal(), 300));
+  setStatus(first ? `${p.area.player.name} placed their pawn${left.length ? `. Still waiting for ${left.map(o => o.area.player.name).join(', ')} to place theirs` : ' — everyone is on the board'}` : `${p.area.player.name} moved their pawn`);
 };
 // a player move (sent to everyone online): the remembered pick changes what Ready does on every computer
 Match.setRemember = function (p, on) {
@@ -3924,6 +4023,8 @@ function frame(now) {
   let moving = !!(drag && drag.moved);
   Board.tiles.forEach(t => { if (t.anim) { stepAnim(t, now); moving = true; } });
   if (Tweens.step(now)) moving = true;
+  if (BoardTurn.step(now)) moving = true;
+  if (RotStones.step()) moving = true;
   if (Seats.step()) moving = true;
   if (Pawns.step()) moving = true;
   if (moving) { renderer.shadowMap.needsUpdate = true; hoverDirty = true; invalidate(); }
@@ -4649,7 +4750,7 @@ const Boss = (() => {
   group.add(fig);
   const figMat = fig.userData.mat; figMat.emissive.set('#ff3b3b'); figMat.emissiveIntensity = 0;
   group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  scene.add(group);
+  boardInner.add(group);
   return {
     group, fig, q: 0, r: 0, facing: 0, gen: 0,                  // facing: 60° steps clockwise, 0 = toward the neighbour hex on Player 1's side
     front: new THREE.Vector3(0, 0, 1),
@@ -4680,7 +4781,7 @@ const Boss = (() => {
       if (!this.marks.length) for (let i = 0; i < 6; i++) {
         const m = new THREE.Mesh(MOVE_HEX, new THREE.MeshBasicMaterial({ color: '#ff3b5c', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
         const e = new THREE.LineLoop(MOVE_EDGE, new THREE.LineBasicMaterial({ color: '#ff6b7a', toneMapped: false }));
-        e.position.y = 0.003; m.add(e); m.renderOrder = 3; m.visible = false; scene.add(m); this.marks.push(m);
+        e.position.y = 0.003; m.add(e); m.renderOrder = 3; m.visible = false; boardInner.add(m); this.marks.push(m);
       }
       ARMOR_SIDES.forEach(([side], i) => {
         const [q, r] = this.sideHex(i), m = this.marks[i];
@@ -4698,7 +4799,7 @@ const Boss = (() => {
         if (t >= 1) group.position.copy(base);
       });
     },
-    top() { return Grid.hexCenter(this.q, this.r).setY(THICK + 2.7 * MINI_R); },     // above its head (floating text)
+    top() { return W(Grid.hexCenter(this.q, this.r).setY(THICK + 2.7 * MINI_R)); },     // above its head (floating text)
     // --- AI turn helpers
     facingToward(q, r) {                           // the facing (0…5) whose front points closest to hex (q, r)
       const d = Grid.hexCenter(q, r).sub(Grid.hexCenter(this.q, this.r)).setY(0);
@@ -4759,7 +4860,7 @@ const Boss = (() => {
     },
     attackMarks: null,
     showAttack(area) {                             // crimson hexes on the attacked spaces while the boss attacks
-      if (this.attackMarks) { scene.remove(this.attackMarks); this.attackMarks = null; invalidate(); }
+      if (this.attackMarks) { this.attackMarks.removeFromParent(); this.attackMarks = null; invalidate(); }
       if (!area || !area.length) return;
       const g = this.attackMarks = new THREE.Group();
       const fill = new THREE.MeshBasicMaterial({ color: '#ff3b5c', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
@@ -4769,7 +4870,7 @@ const Boss = (() => {
         const e = new THREE.LineLoop(MOVE_EDGE, edge); e.position.copy(m.position).setY(THICK + 0.022); e.renderOrder = 3;
         g.add(m, e);
       });
-      scene.add(g); invalidate();
+      boardInner.add(g); invalidate();
     },
     hit() {                                        // struck: red flash + shake
       const base = Grid.hexCenter(this.q, this.r).setY(THICK);
@@ -4801,7 +4902,7 @@ function pawnFigure(rf, y0, color) {               // chess-pawn-like figure: fl
 }
 const Pawns = {
   list: [], drag: null, hover: null,
-  clear() { this.list.forEach(pw => scene.remove(pw.group)); this.list = []; this.drag = null; this.hover = null; },
+  clear() { this.list.forEach(pw => pw.group.removeFromParent()); this.list = []; this.drag = null; this.hover = null; },
   reset(players) {
     this.clear();
     players.forEach(p => {
@@ -4809,7 +4910,7 @@ const Pawns = {
       const { fig, mat } = pawnFigure(230 * k, top, p.area.player.color);
       group.add(fig);
       group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      scene.add(group);
+      boardInner.add(group);
       const pw = { player: p, group, mat, q: 0, r: 0, pos: new THREE.Vector3(), lift: 0, yaw: 0, off: new THREE.Vector3(), busy: false };
       p.pawn = pw; this.list.push(pw);
       this.park(pw);                               // off the board: the player picks the starting hex (deploy)
@@ -4822,12 +4923,25 @@ const Pawns = {
     const g = Seats.areas[pw.player.index]?.goal;
     const f = Seats.frame || { cx: 0, cz: 0 }, a = g ? new THREE.Vector3(g.x, 0, g.z) : Seats.home(pw.player.index), c = new THREE.Vector3(f.cx, 0, f.cz);
     const d = a.clone().sub(c).setY(0), len = d.length();
-    pw.pos.copy(len > 1e-3 ? c.addScaledVector(d, (len - AREA_D / 2 - MAT_GAP / 2) / len) : a).setY(0);
+    this.onTable(pw);                                    // off the board: it doesn't turn with it
+    pw.pos.copy((len > 1e-3 ? c.addScaledVector(d, (len - AREA_D / 2 - MAT_GAP / 2) / len) : a).setY(0));
     pw.yaw = Math.atan2(d.x, d.z); pw.lift = 0;
     if (snap) { pw.group.position.copy(pw.pos); pw.group.rotation.y = pw.yaw; }
     renderer.shadowMap.needsUpdate = true; invalidate();
   },
   undeployed() { return Match.players.filter(p => p.pawn && !p.pawn.placed); },
+  // A pawn on the board lives in boardInner (board coordinates, turns with the board); a waiting one on the table
+  // (world coordinates). Moving between them keeps where it stands; pos / yaw are converted to the new frame.
+  onBoard(pw) {
+    if (pw.group.parent === boardInner) return;
+    pw.pos.copy(toBoard(pw.pos.clone())); pw.yaw -= boardRoot.rotation.y;
+    boardInner.attach(pw.group);
+  },
+  onTable(pw) {
+    if (pw.group.parent === scene) return;
+    if (pw.group.parent === boardInner) { pw.pos.copy(W(pw.pos.clone())); pw.yaw += boardRoot.rotation.y; }
+    scene.attach(pw.group);
+  },
   taken(q, r, except) {
     return (q === Boss.q && r === Boss.r) || Crystals.has(q, r) || this.list.some(o => o !== except && o.group.parent && o.q === q && o.r === r && o.placed);
   },
@@ -4849,7 +4963,7 @@ const Pawns = {
     if (c.distanceToSquared(b) < 1e-6) return;
     pw.yaw = snapYaw(Math.atan2(-(b.x - c.x), -(b.z - c.z)));
   },
-  top(pw) { return pw.group.position.clone().setY(THICK + 1.35 * MINI_R); },        // above the pawn's head (floating text)
+  top(pw) { return pw.group.getWorldPosition(new THREE.Vector3()).setY(THICK + 1.35 * MINI_R); },        // above the pawn's head (floating text)
   // attack: dash forward along dir, resolve at impact, then ease back
   async lunge(pw, dir, dist) {
     pw.busy = true;
@@ -4876,6 +4990,7 @@ const Pawns = {
     return Tweens.run(420, t => { pw.group.scale.y = 1 - Math.sin(Math.PI * t) * 0.22; if (t >= 1) { pw.group.scale.y = 1; pw.busy = false; } });
   },
   place(pw, q, r, snap = false) {
+    this.onBoard(pw);
     pw.q = q; pw.r = r; pw.placed = true;
     pw.pos.copy(Grid.hexCenter(q, r)).setY(THICK); pw.lift = 0;
     this.faceBoss(pw);
@@ -4891,16 +5006,16 @@ const Pawns = {
     list.forEach(pw => { const h = raycaster.intersectObject(pw.group, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = pw; } });
     return best;
   },
-  begin(pw, e) { this.drag = { pw, sx: e.clientX, sy: e.clientY, moved: false, q: null, r: null, ok: false, point: null }; },
+  begin(pw, e) { this.onBoard(pw); this.drag = { pw, sx: e.clientX, sy: e.clientY, moved: false, q: null, r: null, ok: false, point: null }; },
   move(e) {
     const d = this.drag;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 5) { d.moved = true; Sound.pickup(); }
     if (!d.moved) return;
     raycaster.setFromCamera(mouse, camera);
     if (!raycaster.ray.intersectPlane(topPlane, hitP)) return;
-    const [q, r] = Grid.hexAt(hitP.x, hitP.z), ok = this.valid(d.pw, q, r);
+    const [q, r] = Grid.hexAt(...xzOf(toBoard(hitP.clone()))), ok = this.valid(d.pw, q, r);
     if (q !== d.q || r !== d.r) { d.q = q; d.r = r; d.ok = ok; Sound.tick(ok ? 1.15 : 0.6, 0.05); }
-    d.point = hitP.clone();
+    d.point = toBoard(hitP.clone());
   },
   label() {
     const d = this.drag;
@@ -4908,9 +5023,9 @@ const Pawns = {
   },
   drop() {
     const d = this.drag; this.drag = null; if (!d) return;
-    if (!d.moved) return;
-    if (d.ok) Match.placePawn(d.pw.player, d.q, d.r);
-    else { Sound.error(); d.pw.lift = 0; }
+    if (d.moved && d.ok) { Match.placePawn(d.pw.player, d.q, d.r); return; }
+    if (d.moved) { Sound.error(); d.pw.lift = 0; }
+    if (!d.pw.placed) this.onTable(d.pw);           // still waiting: back on the table (it doesn't turn with the board)
   },
   step() {
     let moving = false; const d = this.drag;
@@ -4967,7 +5082,7 @@ const SPELLS = {
   // Until next turn, I'm the target of all adversaries
   async taunt(p) { p.taunt = true; Fx.float(Pawns.top(p.pawn), 'Taunt · the boss targets me', 'hurt', 1700); Sound.clank(); setStatus(`${p.deckName} draws the boss's attention until next turn`); await wait(900); },
   // I become untargetable until next turn
-  async untargetable(p) { p.untargetable = true; Fx.float(Pawns.top(p.pawn), 'Untargetable', 'move', 1700); Sound.whoosh(0.5, 0.14); setStatus(`${p.deckName} can't be targeted until next turn`); await wait(900); },
+  async untargetable(p) { p.untargetable = true; Fx.float(Pawns.top(p.pawn), 'Untargetable', 'move', 1700); Sound.whoosh(0.5, 0.14); setStatus(`${p.deckName} can't be targeted by the boss until next turn`); await wait(900); },
   // ±N / +N Defense until next turn. "±N" is decided when the attack comes (to match it for a reflect, else +N)
   async defense(p, c, n = '+1') {
     if (isFlex(n)) { const v = Math.abs(parseInt(String(n).replace(/[±+\-\/]+/g, '')) || 1); p.tempFlex.push(v); Fx.float(Pawns.top(p.pawn), `Defense ±${v} until next turn`, 'def', 1700); }
@@ -4990,14 +5105,14 @@ const SPELLS = {
       // the Awaken spell resolves before the Willpower cards, so the Discard is often still empty: wait for this
       // turn's cards to be discarded and take the top one then (see resolveTurn)
       if (!late) { p.sleeveLater = (p.sleeveLater || 0) + 1; Fx.float(Pawns.top(p.pawn), 'Sleeve: at the end of the turn', 'def', 1400);
-        setStatus(`${p.deckName} · the Discard is empty — the sleeve takes the top Discard card at the end of this turn`); await wait(800); return; }
-      Fx.float(Pawns.top(p.pawn), 'Discard is empty', 'miss', 1400); setStatus(`${p.deckName} · sleeve: the Discard is empty, nothing to take`); await wait(800); return;
+        setStatus(`${p.deckName}: the Discard is empty for now — the sleeve will take the top Discard card at the end of this turn`); await wait(800); return; }
+      Fx.float(Pawns.top(p.pawn), 'Discard is empty', 'miss', 1400); setStatus(`${p.deckName}: the Discard is still empty, so nothing goes to the sleeve`); await wait(800); return;
     }
     p.discard.splice(p.discard.indexOf(c), 1); this.setAction(c, null);
     p.sleeve.push(c); this.fly(c, 'sleeve', 0, { dur: 800, arc: 1.6, spin: Math.PI });
     SleeveDie.update(p);
     Fx.float(Pawns.top(p.pawn), `Sleeve: ${p.sleeve.length} token${p.sleeve.length === 1 ? '' : 's'}`, 'def', 1600);
-    setStatus(`${p.deckName} · ${c.data.name} to the sleeve · ${p.sleeve.length} token${p.sleeve.length === 1 ? '' : 's'} → +${p.sleeve.length} to the next standard action`);
+    setStatus(`${p.deckName} puts ${c.data.name} in the sleeve (${p.sleeve.length} token${p.sleeve.length === 1 ? '' : 's'}) — +${p.sleeve.length} to their next Attack, Defense or Movement`);
     await wait(1000);
   },
   // I leap to a free space adjacent to the boss (the one nearest to me)
@@ -5155,7 +5270,7 @@ const Fx = {
     setTimeout(() => this.ring(at.clone().setY(0.1), '#4b1670', 1300), 180);
     this.float(at.clone().setY(1.6), `+${n} Miasma`, 'miasma big', 2000);
     if (why) this.float(at.clone().setY(0.9), why, 'miasma', 2000);
-    setStatus(`${p.deckName} · +${n} Miasma${why ? ' — ' + why : ''} (to the Discard)`);
+    setStatus(`${p.deckName} gets ${n} Miasma${why ? ' (' + why + ')' : ''} — it goes to the Discard`);
   },
   clear() {
     this.parts.forEach(q => { scene.remove(q.sp); q.sp.material.dispose(); }); this.parts = [];
@@ -5187,7 +5302,7 @@ const MOVE_ARROW = (() => {
 const BossPlan = (() => {
   const zoneFill = new THREE.MeshBasicMaterial({ color: '#d4142f', transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });   // a red tint (additive washes out to pink on the pale stone)
   const zoneEdge = new THREE.LineBasicMaterial({ color: '#ff2d4b', transparent: true, opacity: 0.9, toneMapped: false });
-  const zone = new THREE.Group(); zone.visible = false; scene.add(zone);
+  const zone = new THREE.Group(); zone.visible = false; boardInner.add(zone);
   // the target: a subtle eye floating over the pawn's head (canvas-drawn, faces the camera, soft fade-in + an
   // occasional blink)
   const EYE_TEX = (() => {
@@ -5206,7 +5321,7 @@ const BossPlan = (() => {
   function reticle(i) {
     if (reticles[i]) return reticles[i];
     const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: EYE_TEX, color: '#efe7ea', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
-    g.scale.set(EYE_W, EYE_H, 1); g.renderOrder = 6; g.visible = false; g.userData = { phase: i * 1.7 }; scene.add(g);
+    g.scale.set(EYE_W, EYE_H, 1); g.renderOrder = 6; g.visible = false; g.userData = { phase: i * 1.7 }; boardInner.add(g);
     return (reticles[i] = g);
   }
   let sig = '', plan = null, last = 0, shown = 0;
@@ -5358,7 +5473,7 @@ const BossFX = (() => {
   // lights: created now (intensity 0) so the light count never changes
   const spot = new THREE.SpotLight('#d6e8ff', 0, 0, Math.PI / 7.5, 0.5, 0);
   spot.position.set(0, 46, 0); spot.layers.enable(1); scene.add(spot, spot.target);
-  const orbLight = new THREE.PointLight('#4fd0ff', 0, 16, 1.4); orbLight.layers.enable(1); scene.add(orbLight);
+  const orbLight = new THREE.PointLight('#4fd0ff', 0, 16, 1.4); orbLight.layers.enable(1); boardInner.add(orbLight);
   // shroud: darkens the table / ground around the board (also unlit table shaders), soft inner edge
   const shroud = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     uniforms: { c: { value: new THREE.Vector2() }, r0: { value: 14 }, a: { value: 0 } },
@@ -5417,7 +5532,7 @@ const BossFX = (() => {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: '#43c9ff', opacity: 0.9, ...ADD })); halo.scale.setScalar(2.6);
   const ringMat = new THREE.MeshBasicMaterial({ color: '#8fe6ff', opacity: 0.8, ...ADD, side: THREE.DoubleSide });
   const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.014, 6, 56), ringMat), ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.01, 6, 56), ringMat);
-  orb.add(core, shell, halo, ring1, ring2); orb.traverse(o => { o.renderOrder = 7; }); orb.visible = false; scene.add(orb);
+  orb.add(core, shell, halo, ring1, ring2); orb.traverse(o => { o.renderOrder = 7; }); orb.visible = false; boardInner.add(orb);
   const sparks = [];                                  // drawn into the orb while it charges
   const sparkMat = () => new THREE.SpriteMaterial({ map: GLOW, color: '#9be9ff', opacity: 1, ...ADD });
   const beams = [];
@@ -5428,7 +5543,7 @@ const BossFX = (() => {
   function stepSparks(dt) {
     for (let i = sparks.length - 1; i >= 0; i--) {
       const q = sparks[i]; q.t += dt / q.life;
-      if (q.t >= 1) { scene.remove(q.sp); q.sp.material.dispose(); sparks.splice(i, 1); continue; }
+      if (q.t >= 1) { q.sp.removeFromParent(); q.sp.material.dispose(); sparks.splice(i, 1); continue; }
       const e = q.t * q.t; q.sp.position.copy(q.from).lerp(orbPos(_bfx), e);
       q.sp.material.opacity = Math.sin(Math.PI * q.t); q.sp.scale.setScalar(0.22 * (1 - 0.6 * e));
     }
@@ -5436,7 +5551,7 @@ const BossFX = (() => {
   const _bfx = new THREE.Vector3();
   function spawnSpark() {
     const c = orbPos(), d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(1.6 + Math.random() * 1.4);
-    const sp = new THREE.Sprite(sparkMat()); sp.renderOrder = 7; sp.position.copy(c).add(d); scene.add(sp);
+    const sp = new THREE.Sprite(sparkMat()); sp.renderOrder = 7; sp.position.copy(c).add(d); boardInner.add(sp);
     sparks.push({ sp, from: sp.position.clone(), t: 0, life: 0.45 + Math.random() * 0.35 });
   }
 
@@ -5452,11 +5567,11 @@ const BossFX = (() => {
     g.add(sheath, mid, coreM); g.traverse(o => { o.renderOrder = 7; });
     const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: FLARE, color: '#d9f6ff', opacity: 1, ...ADD })); flare.position.copy(from); flare.renderOrder = 8;
     const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: '#55d4ff', opacity: 0, ...ADD })); burst.position.copy(to); burst.renderOrder = 8;
-    scene.add(g, flare, burst);
+    boardInner.add(g, flare, burst);
     return { g, L, tex, parts: [sheath, mid, coreM], flare, burst };
   }
   function disposeBeam(b) {
-    [b.g, b.flare, b.burst].forEach(o => scene.remove(o));
+    [b.g, b.flare, b.burst].forEach(o => o.removeFromParent());
     b.parts.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
     b.tex.dispose(); b.flare.material.dispose(); b.burst.material.dispose();
   }
@@ -5505,7 +5620,7 @@ const BossFX = (() => {
         orb.scale.setScalar(Math.max(0.01, 1 - e));
       });
       orb.visible = false;
-      ends.forEach(to => { Fx.ring(to.clone().setY(THICK + 0.05), '#5fd6ff', 700); });
+      ends.forEach(to => { Fx.ring(W(to.clone().setY(THICK + 0.05)), '#5fd6ff', 700); });
       const fade = (async () => {
         await Tweens.run(520, t => {                                   // fire: rippling, flickering
           const now = performance.now(), fl = 1 + 0.18 * Math.sin(now / 17) + 0.1 * Math.sin(now / 7);
@@ -5535,7 +5650,7 @@ const BossFX = (() => {
     },
     // a New match mid-attack: everything back at once
     reset() {
-      sparks.splice(0).forEach(q => { scene.remove(q.sp); q.sp.material.dispose(); });
+      sparks.splice(0).forEach(q => { q.sp.removeFromParent(); q.sp.material.dispose(); });
       beams.splice(0).forEach(disposeBeam);
       orb.visible = false; orbLight.intensity = 0; Boss.fig.rotation.y = 0;
       if (saved) { mood(0); saved = null; }
@@ -5557,7 +5672,7 @@ const Move = {
       this.build();
       $('moveUI').classList.add('show');
       this.info();
-      setStatus(`${p.deckName} · Movement ${budget}`);
+      if (Net.mine(p)) setGoal(`${p.deckName} can move up to ${budget} hex${budget === 1 ? '' : 'es'}: click a lit hex, then Confirm`); else setStatus(`${p.deckName} is moving (up to ${budget} hex${budget === 1 ? '' : 'es'})`);
       invalidate();
     });
   },
@@ -5592,7 +5707,7 @@ const Move = {
   },
   build() {
     this.clearMarks();
-    this.group = new THREE.Group(); scene.add(this.group);
+    this.group = new THREE.Group(); boardInner.add(this.group);
     // light fill + outline (the boss side of the board is purple, like Player 1 — white reads on every colour)
     this.fillMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false });
     this.hotMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false });
@@ -5624,7 +5739,7 @@ const Move = {
   },
   clearMarks() {
     if (!this.group) return;
-    scene.remove(this.group);
+    this.group.removeFromParent();
     [this.fillMat, this.hotMat, this.edgeMat, this.arrowMat, this.arrowOn].forEach(m => m && m.dispose());
     this.group = null;
   },
@@ -5639,7 +5754,7 @@ const Move = {
   target() {
     raycaster.setFromCamera(mouse, camera);
     if (!raycaster.ray.intersectPlane(topPlane, hitP)) return null;
-    const pw = this.st.pw, [q, r] = Grid.hexAt(hitP.x, hitP.z);
+    const pw = this.st.pw, [q, r] = Grid.hexAt(...xzOf(toBoard(hitP.clone())));
     if (q === pw.q && r === pw.r) {
       const c = Grid.hexCenter(q, r);
       return { face: snapYaw(Math.atan2(-(hitP.x - c.x), -(hitP.z - c.z))) };
@@ -5688,12 +5803,13 @@ const Move = {
     const s = this.st; if (!s || s.walking) return;
     this.finish();
     Sound.thud(0.6);
-    setStatus(`${s.p.deckName} moved ${this.lastUsed} · facing set`);
+    setStatus(`${s.p.deckName} moved ${this.lastUsed} hex${this.lastUsed === 1 ? '' : 'es'} and turned to face their chosen direction`);
     if (Bird.on) Bird.exit(); else if (Net.canSit(s.p.index)) Play.enter(s.p.index);              // back to their seat
     s.res();
   },
   finish() {
     if (this.st) this.lastUsed = this.used();
+    Chat.unpin();                                   // the movement objective is done
     this.clearMarks(); this.st = null; this.press = null;
     $('moveUI').classList.remove('show'); $('moveConfirm').style.display = ''; cv.style.cursor = '';
     invalidate();
@@ -5713,7 +5829,7 @@ const Aim = {
       const box = new THREE.Box3();
       [...targets, p.pawn].forEach(t => { const c = Grid.hexCenter(t.q, t.r); box.expandByPoint(c.clone().addScalar(1.8 * R)); box.expandByPoint(c.addScalar(-1.8 * R)); });
       Bird.enter('board', null, box);
-      this.group = new THREE.Group(); scene.add(this.group);
+      this.group = new THREE.Group(); boardInner.add(this.group);
       this.cells = targets.map(t => {
         const col = t.boss ? '#ff3b5c' : '#7fb4ff';
         const m = new THREE.Mesh(MOVE_HEX, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false }));
@@ -5723,14 +5839,14 @@ const Aim = {
       });
       $('moveInfo').innerHTML = `${esc(p.deckName)} · Attack <b>${dmg}</b> · reach ${reach}<br><span style="color:#a99ec6">${Net.mine(p) ? 'click the boss or a crystal to attack it' : `${esc(p.area.player.name)} is choosing a target…`}</span>`;
       $('moveConfirm').style.display = 'none'; $('moveUI').classList.add('show');
-      setStatus(`${p.deckName} · choose what to attack`);
+      if (Net.mine(p)) setGoal(`${p.deckName}: choose what to attack — click the boss or a crystal`); else setStatus(`${p.deckName} is choosing what to attack`);
       invalidate();
     });
   },
   target() {
     raycaster.setFromCamera(mouse, camera);
     if (!raycaster.ray.intersectPlane(topPlane, hitP)) return -1;
-    const [q, r] = Grid.hexAt(hitP.x, hitP.z);
+    const [q, r] = Grid.hexAt(...xzOf(toBoard(hitP.clone())));
     return this.st.targets.findIndex(t => t.q === q && t.r === r);
   },
   hover() {
@@ -5751,7 +5867,8 @@ const Aim = {
     s.res(t);
   },
   finish() {
-    if (this.group) { scene.remove(this.group); this.group.traverse(o => o.material && o.material.dispose()); this.group = null; }
+    Chat.unpin();                                   // the "choose what to attack" objective is done
+    if (this.group) { this.group.removeFromParent(); this.group.traverse(o => o.material && o.material.dispose()); this.group = null; }
     this.st = null; this.press = null;
     $('moveUI').classList.remove('show'); $('moveConfirm').style.display = ''; cv.style.cursor = ''; invalidate();
   },
@@ -5910,13 +6027,22 @@ async function paintBossCard(card) {
   g.restore();
   tex.needsUpdate = true; invalidate();
 }
-// The boss's armor card, always in view at the top right of the screen (its face canvas, repainted as armor breaks);
-// hovering it shows it bigger
+// The boss's armor card, always in view, anchored under the turn summary (its face canvas, repainted as armor
+// breaks); it follows the summary as that opens and closes; hovering it shows it bigger
 const BossArmorUI = (() => {
   const el = document.createElement('div'); el.id = 'bossArmor'; el.hidden = true; el.title = 'Boss armor card';
   document.body.appendChild(el);
   ['pointerdown', 'wheel'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
-  return { show(cvs) { el.replaceChildren(...(cvs ? [cvs] : [])); el.hidden = !cvs; } };
+  const panel = document.getElementById('turnPanel');
+  const follow = () => {
+    const r = panel.getBoundingClientRect(), shown = r.height > 0;
+    el.style.top = (shown ? r.bottom + 8 : 12) + 'px';
+    el.style.left = (shown ? r.left + 14 : 72) + 'px';            // lined up with the summary's text
+  };
+  new ResizeObserver(follow).observe(panel);
+  new MutationObserver(follow).observe(panel, { attributes: true, attributeFilter: ['class', 'style'] });
+  addEventListener('resize', follow);
+  return { show(cvs) { el.replaceChildren(...(cvs ? [cvs] : [])); el.hidden = !cvs; follow(); } };
 })();
 class BossCard3D extends Card3D {
   ensureFace() {
@@ -5937,11 +6063,9 @@ const BossCard = {
     const f = Seats.frame || { cx: 0, cz: 0, hx: 8, hz: 8 };
     const w = CARD_W * BOSS_CARD_K, h = CARD_H * BOSS_CARD_K;
     let x = Math.max(f.hx * 0.8, MAT_W / 2 + 0.6) + w / 2 + (k - 1) * (w + 0.45) - dx, z = Math.max(f.hz * 0.8, MAT_W / 2 + 0.6) + h / 2 - 1.2;
-    const a = Seats.angle || 0, c = Math.cos(a), s = Math.sin(a);   // turned with the table (rotate arrows)
-    return out.set(f.cx - x * c + z * s, 0.03, f.cz + x * s + z * c);
+    return out.set(f.cx - x, 0.03, f.cz + z);
   },
   spot(out) { return this.aiSpot(1, out); },
-  turnQ: new THREE.Quaternion(),
   bounds() {                                         // for the camera framing
     const box = new THREE.Box3(), w = CARD_W * BOSS_CARD_K / 2 + 0.1, h = CARD_H * BOSS_CARD_K / 2 + 0.1;
     for (const k of [1, 2]) { const p = this.aiSpot(k); box.expandByPoint(p.clone().add(new THREE.Vector3(-h, 0, -h))); box.expandByPoint(p.clone().add(new THREE.Vector3(h, 0.1, h))); }
@@ -6017,13 +6141,12 @@ const BossCard = {
   goal(c) {
     const A = this.ai, G = c.goal;
     if (Match.inspect === c) { const k = Match.goalFor(c); if (A.deck.includes(c)) G.quat.multiply(FLIP_Y); return k; }   // deck card: read its back
-    const T = this.turnQ.setFromAxisAngle(_yAxis, Seats.angle || 0);
-    if (c.returning === 1) { this.aiSpot(2, G.pos).y = 1.1; G.quat.copy(T).multiply(FACE_DOWN); G.scale.setScalar(BOSS_CARD_K); return 0.16; }   // flips over in the air
-    if (c.returning === 2) { this.aiSpot(1, G.pos, CARD_W * BOSS_CARD_K * 0.62).y = 0.012; G.quat.copy(T).multiply(FACE_DOWN); G.scale.setScalar(BOSS_CARD_K); return 0.18; }   // beside the deck
+    if (c.returning === 1) { this.aiSpot(2, G.pos).y = 1.1; G.quat.copy(FACE_DOWN); G.scale.setScalar(BOSS_CARD_K); return 0.16; }   // flips over in the air
+    if (c.returning === 2) { this.aiSpot(1, G.pos, CARD_W * BOSS_CARD_K * 0.62).y = 0.012; G.quat.copy(FACE_DOWN); G.scale.setScalar(BOSS_CARD_K); return 0.18; }   // beside the deck
     let i = A.deck.indexOf(c);
-    if (i >= 0) { this.aiSpot(1, G.pos).y = 0.01 + i * PILE_STEP; G.quat.copy(T).multiply(FACE_DOWN); G.scale.setScalar(BOSS_CARD_K); return 0.14; }
+    if (i >= 0) { this.aiSpot(1, G.pos).y = 0.01 + i * PILE_STEP; G.quat.copy(FACE_DOWN); G.scale.setScalar(BOSS_CARD_K); return 0.14; }
     i = A.shown.indexOf(c);
-    if (i >= 0) { this.aiSpot(2, G.pos).y = 0.01 + i * PILE_STEP; G.quat.copy(T).multiply(FACE_UP); G.scale.setScalar(BOSS_CARD_K); return 0.1; }
+    if (i >= 0) { this.aiSpot(2, G.pos).y = 0.01 + i * PILE_STEP; G.quat.copy(FACE_UP); G.scale.setScalar(BOSS_CARD_K); return 0.1; }
     G.pos.copy(this.spot());
     G.quat.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));      // face up, top toward the board for Player 1
     G.scale.setScalar(BOSS_CARD_K);
@@ -6080,9 +6203,9 @@ const Crystals = {
     if (this.has(q, r) || !Board.occ.has(Grid.key(q, r))) return false;
     const g = this.mesh();
     g.position.copy(Grid.hexCenter(q, r)).setY(THICK);
-    g.scale.setScalar(0.01); scene.add(g);
+    g.scale.setScalar(0.01); boardInner.add(g);
     this.map.set(Grid.key(q, r), g);
-    Fx.ring(g.position.clone().setY(THICK + 0.05), '#8fb8ff', 700);
+    Fx.ring(W(g.position.clone().setY(THICK + 0.05)), '#8fb8ff', 700);
     Sound.tick(1.7, 0.08);
     Tweens.run(380, t => { g.scale.setScalar(Math.max(0.01, 1.15 * Math.sin(t * Math.PI * 0.62) / Math.sin(Math.PI * 0.62))); renderer.shadowMap.needsUpdate = true; })
       .then(() => { g.scale.setScalar(1); renderer.shadowMap.needsUpdate = true; invalidate(); });
@@ -6091,22 +6214,22 @@ const Crystals = {
   remove(q, r, shatter = false) {
     const k = Grid.key(q, r), g = this.map.get(k); if (!g) return;
     this.map.delete(k);
-    if (shatter) { Fx.ring(g.position.clone().setY(THICK + 0.05), '#8fb8ff', 600); Fx.float(g.position.clone().setY(THICK + 1.2), 'Crystal shattered', 'miss', 1100); Sound.crack(); }
-    Tweens.run(shatter ? 240 : 1, t => g.scale.setScalar(Math.max(0.01, 1 - t))).then(() => { scene.remove(g); renderer.shadowMap.needsUpdate = true; invalidate(); });
+    if (shatter) { Fx.ring(W(g.position.clone().setY(THICK + 0.05)), '#8fb8ff', 600); Fx.float(W(g.position.clone().setY(THICK + 1.2)), 'Crystal shattered', 'miss', 1100); Sound.crack(); }
+    Tweens.run(shatter ? 240 : 1, t => g.scale.setScalar(Math.max(0.01, 1 - t))).then(() => { g.removeFromParent(); renderer.shadowMap.needsUpdate = true; invalidate(); });
   },
-  clear() { this.map.forEach(g => scene.remove(g)); this.map.clear(); renderer.shadowMap.needsUpdate = true; invalidate(); },
+  clear() { this.map.forEach(g => g.removeFromParent()); this.map.clear(); renderer.shadowMap.needsUpdate = true; invalidate(); },
   // a player breaks a crystal (1 life): it leaves the board and flies to their area, where they keep it
   collect(q, r, p) {
     const k = Grid.key(q, r), g = this.map.get(k); if (!g) return;
     this.map.delete(k);
-    Fx.ring(g.position.clone().setY(THICK + 0.05), '#8fb8ff', 700); Sound.crack();
-    Fx.float(g.position.clone().setY(THICK + 1.4), 'Crystal broken', 'move', 1300);
+    Fx.ring(W(g.position.clone().setY(THICK + 0.05)), '#8fb8ff', 700); Sound.crack();
+    Fx.float(W(g.position.clone().setY(THICK + 1.4)), 'Crystal broken', 'move', 1300);
     const i = p.crystals.length, mini = this.mesh(0.42);
     p.crystals.push(mini);
     const slot = this.matSpot(i), area = p.area.group;
     area.updateMatrixWorld(true);
-    const to = area.localToWorld(slot.clone()), from = g.position.clone();
-    scene.remove(g); mini.position.copy(from); scene.add(mini);
+    const to = area.localToWorld(slot.clone()), from = W(g.position.clone());
+    g.removeFromParent(); mini.position.copy(from); scene.add(mini);
     Tweens.run(700, t => { const e = easeInOut(t); mini.position.lerpVectors(from, to, e); mini.position.y += Math.sin(Math.PI * t) * 3; mini.rotation.y = t * 6; renderer.shadowMap.needsUpdate = true; })
       .then(() => { area.attach(mini); mini.position.copy(slot); mini.rotation.set(0, 0, 0); Fx.float(to.clone().setY(1), `+1 crystal (${p.crystals.length})`, 'purify', 1400); Sound.purify(); invalidate(); });
   },
@@ -6404,7 +6527,7 @@ const Net = {
       Object.assign(this, { on: true, host: true, code, seat: 0, lobby: [{ seat: 0, id: 'host' }], match: 0, seq: 0, queue: [] });
       if (Play.seat !== 0 && Play.active) Play.exit(false);
       Play.seat = 0;
-      setStatus(`Room ${code} open · send the invite link, then New match`);
+      setGoal(`Room ${code} is open — send friends the invite link, then start the match`);
       Sound.whoosh(0.4, 0.12); this.render();
     });
     peer.on('connection', conn => {
@@ -6433,7 +6556,7 @@ const Net = {
     const l = this.lobby.find(x => x.conn === conn); if (!l) return;
     this.lobby = this.lobby.filter(x => x !== l);
     this.sendLobby(); this.render();
-    setStatus(`${PLAYERS[l.seat].name} left · you can play their seat now`); Sound.error();
+    setStatus(`${PLAYERS[l.seat].name} left — you can play their seat from here now`); Sound.error();
   },
   sendLobby() { this.broadcast({ t: 'lobby', seats: this.lobby.map(l => l.seat) }); },
   onHostData(conn, d) {
@@ -6479,7 +6602,7 @@ const Net = {
     if (!await Match.start(m.seed, { snap: m.snap }) || this.match !== m.match) return;
     Match.netMatch = m.match;
     Play.enter(Play.seat);
-    setStatus(`Online match · you are ${PLAYERS[this.seat].name}` + (this.seat >= m.count ? ' (watching — no seat this match)' : ''));
+    setStatus(`Online match started — you are ${PLAYERS[this.seat].name}` + (this.seat >= m.count ? ' (watching — no seat this match)' : ''));
     this.render(); this.pump();
   },
   // --- join ---
@@ -6527,7 +6650,7 @@ const Net = {
     try { this.peer && this.peer.destroy(); } catch {}
     Object.assign(this, { on: false, host: false, peer: null, hostConn: null, lobby: [], queue: [], code: '' });
     Match.netMatch = null;
-    if (was) setStatus('Left the online game · back to playing on this computer');
+    if (was) setStatus('You left the online game — back to playing on this computer');
     this.render();
   },
   // --- sync check: at the start of every turn each computer sends a fingerprint of the match to the host
@@ -6599,13 +6722,13 @@ const Campaign = {
       matchNo: this.matchNo, log: this.log, match: Match.started ? this.snap : null };
   },
   download() {
-    if (!Match.started && !this.log.length) { Sound.error(); setStatus('Nothing to save yet — start or load a campaign'); return; }
+    if (!Match.started && !this.log.length) { Sound.error(); setGoal('Nothing to save yet — start or load a campaign'); return; }
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const name = `triumph-campaign-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
     const url = URL.createObjectURL(new Blob([JSON.stringify(this.toJSON(), null, 1)], { type: 'application/json' }));
     Object.assign(document.createElement('a'), { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    Sound.tick(1.4, 0.06); setStatus(`Campaign saved · ${name}`);
+    Sound.tick(1.4, 0.06); setStatus(`Campaign saved as ${name}`);
   },
   async create({ players, characters }) {
     this.name = 'Campaign'; this.created = Date.now(); this.matchNo = 0; this.log = []; this.snap = null; this.active = true;
@@ -6635,10 +6758,14 @@ const Start = (() => {
       <h1>Triumph</h1><p class="stSub">A cooperative battle against the boss</p>
       <button class="stBig" data-a="new">New campaign</button>
       <button class="stBig ghost" data-a="load">Load campaign</button>
+      <button class="ghost stSkip" data-a="quick" title="Start playing now with the default setup">Skip</button>
+      <button class="ghost stSkip" data-a="resume" hidden>Back to the game</button>
+      <p class="stWarn" hidden></p>
       <input type="file" accept=".json,application/json" hidden>
       <p class="stErr" hidden></p>
     </div>
     <div class="stWiz" hidden>
+      <p class="stWarn" hidden></p>
       <div class="stSteps"></div>
       <div class="stPage"></div>
       <div class="stNav"><button class="ghost" data-a="back">Back</button><button class="ghost" data-a="skip" title="Start now with these choices">Skip</button><button data-a="next">Next</button></div>
@@ -6653,7 +6780,7 @@ const Start = (() => {
     $q('.stSteps').innerHTML = STEPS.map((t, i) => `<span class="${i === W.step ? 'on' : i < W.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('');
     const P = $q('.stPage'), next = $q('[data-a=next]');
     next.textContent = W.step === STEPS.length - 1 ? 'Start campaign' : 'Next';
-    $q('[data-a=skip]').hidden = W.step === STEPS.length - 1;
+    $q('[data-a=skip]').hidden = W.step === 0 || W.step === STEPS.length - 1;   // not on the players step (user's call) nor the last
     if (W.step === 0) {
       P.innerHTML = `<h2>How many players?</h2><p>Everyone plays together against the boss. Seats nobody takes are played from this computer.</p>
         <div class="stSeg">${[2, 3, 4].map(n => `<button data-n="${n}" class="${n === W.players ? 'on' : ''}">${n}</button>`).join('')}</div>`;
@@ -6690,11 +6817,24 @@ const Start = (() => {
       });
     } catch { chars = STARTERS.map(n => ({ name: n, house: '', text: '' })); }
     W.step = 0; W.char = W.char || chars[0]?.name; W.players = Seats.count;
-    $q('.stHome').hidden = true; $q('.stWiz').hidden = false; page();
+    $q('.stHome').hidden = true; $q('.stWiz').hidden = false; warn(); page();
   };
   const err = t => { const e = $q('.stErr'); e.textContent = t; e.hidden = !t; };
   const hide = () => { el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 350); };
   $q('[data-a=new]').onclick = () => { Sound.tick(1.3, 0.05); wizard(); };
+  // Skip (first screen): straight into a campaign with the default setup
+  $q('[data-a=quick]').onclick = () => {
+    Sound.tick(1.3, 0.05);
+    const names = STARTERS.slice();
+    hide(); Campaign.create({ players: Seats.count, characters: Array.from({ length: 4 }, (_, i) => names[i % names.length]) });
+  };
+  $q('[data-a=resume]').onclick = () => { Sound.tick(1.1, 0.05); hide(); };
+  // a match is running: starting another one ends it
+  const warn = () => {
+    const on = !!Match.started;
+    el.querySelectorAll('.stWarn').forEach(p => { p.hidden = !on; p.textContent = on ? 'A match is in progress. Starting a new campaign ends it, and its progress will be lost — download the save first (toolbar ↓) to keep it.' : ''; });
+    $q('[data-a=resume]').hidden = !on;
+  };
   $q('[data-a=load]').onclick = () => { err(''); $q('input[type=file]').click(); };
   $q('input[type=file]').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -6713,7 +6853,11 @@ const Start = (() => {
     const characters = Array.from({ length: 4 }, (_, i) => names[(mine + i) % names.length]);   // seat 1 = you; the others alternate
     hide(); Campaign.create({ players: W.players, characters });
   };
-  return { show() { el.hidden = false; $q('.stHome').hidden = false; $q('.stWiz').hidden = true; err(''); }, hide, get on() { return !el.hidden; } };
+  return {
+    show() { el.hidden = false; el.classList.remove('out'); $q('.stHome').hidden = false; $q('.stWiz').hidden = true; err(''); warn(); },
+    newCampaign() { el.hidden = false; el.classList.remove('out'); err(''); wizard(); },   // Prepare game → New match
+    hide, get on() { return !el.hidden; },
+  };
 })();
 
 /* ================================================================== */
@@ -6739,7 +6883,7 @@ const Start = (() => {
 })();
 
 // Exposed for console tinkering / future game code
-window.Triumph = { Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Fx, BOSS, Dice, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
+window.Triumph = { RotStones, BoardTurn, BossArmorUI, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Fx, BOSS, Dice, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
 </script>
 </body>
 </html>

@@ -36,4 +36,4 @@ Its last revealed AI card goes to the bottom of the AI deck, then the top card f
 The bottom of the revealed AI card sets up the next round:
 
 - **Players:** that many players play, chosen at random. The others **rest** this round.
-- **Draw:** every player draws that many cards. When your deck runs out, your Discard (Miasma included) is shuffled into a new deck.
+- **Draw:** every player draws that many cards, up to a hand of **5 cards** at most (Miasma included); a full hand draws nothing. When your deck runs out, your Discard (Miasma included) is shuffled into a new deck.

@@ -6,7 +6,7 @@
 - **Click the board** — bird's-eye view of it. **Click the table** — back.
 - **Click a player's area** — sit in their seat and see their hand.
 - <kbd>Space</kbd> — seat view on or off.
-- **Rotate arrows** — point at the board and two arrows appear at its bottom-right corner. They turn the table one hex side clockwise or anticlockwise (only on your screen).
+- **Rotate stones** — two carved stones lie at the board's bottom-right corner; their arrows glow brighter when you point at the board. Click one to turn the board one hex side anticlockwise (left stone) or clockwise (right stone). The player areas stay where they are, and only your screen changes.
 
 ## In your seat
 
@@ -21,7 +21,7 @@
 
 ## Toolbar (left)
 
-- **Prepare game** (<kbd>B</kbd>) — new match, online room, sound.
+- **Prepare game** (<kbd>B</kbd>) — new match (opens the new-campaign setup), online room, sound.
 - **Scene** (<kbd>K</kbd>) — the scene's light, sky, table and effects.
 - **Rules** — this panel.
 - **Download** — save the campaign.

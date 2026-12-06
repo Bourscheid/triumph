@@ -1,6 +1,6 @@
 # The boss
 
-The boss has three parts: its **miniature** on the board, its **armor card** (always shown at the top right of the screen; hover it to see it bigger) and its **AI deck**, which lies at the board's corner.
+The boss has three parts: its **miniature** on the board, its **armor card** (always shown under the turn summary; hover it to see it bigger) and its **AI deck**, which lies at the board's corner.
 
 ## Facing and sides
 
@@ -16,7 +16,6 @@ The AI deck lies face down, and the back of its top card tells you the boss's ne
 
 - the **red hexes**: where it would attack from where it stands now;
 - the **eye** over a pawn: the player it targets;
-- the **turn summary**: its target rule, attack and range;
 - the deck itself: hover or click it to read the next card.
 
 These are a warning, not the whole turn: the boss may still turn and move before it strikes.
