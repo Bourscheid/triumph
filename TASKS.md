@@ -36,7 +36,7 @@ Playtest feedback, sorted by priority.
 
 - [ ] **Death at 0 HP**
   When a player reaches 0 HP, they die. On death:
-  1. The life dice breaks.
+  1. The life dice breaks. It comes back when the player revives.
   2. The player discards their hand.
   3. The player loses all equipment.
   4. The player shuffles their deck.
@@ -46,10 +46,11 @@ Playtest feedback, sorted by priority.
   Keep the life dice, and make it more visible in the UI.
 
 - [ ] **Revival roll**
-  A dead player rolls a d20 to revive:
+  A dead player rolls a d20 at the start of each of their turns to revive:
   - On 1–10, they revive with 1 HP.
   - Each failed roll lowers the success range by 1 (1–9, then 1–8, and so on).
   - They can spend 5 crystals to reroll without lowering the range.
+  - After the player revives, the range resets to 1–10.
 
 - [ ] **Spending tokens (for example, Astruca's)**
   Astruca receiving tokens is correct. At the start of a player's turn, if they have tokens, ask whether they want to spend them and where.
@@ -77,8 +78,9 @@ Playtest feedback, sorted by priority.
 - [ ] **Bigger coin and coin target**
   Make the coin and coin target bigger on screen. Their values don't change.
 
-- [ ] **Boss AI card in the UI**
+- [ ] **Boss cards in the UI**
   Show the boss AI card under the boss armor card, in the same style as the armor card.
+  A **Boss** button shows and hides the boss armor and boss attack cards.
 
 - [ ] **Setup wizard: join a match**
   Add a "Join match" option to the setup wizard.
@@ -112,10 +114,3 @@ Playtest feedback, sorted by priority.
 - [ ] **Boss AI card reveal**
   Add a moment where the boss AI card is revealed.
 
----
-
-## Open questions
-
-- **Life dice breaking:** What does "the life dice breaks" mean in game terms? Is it gone for good, or does it come back on revival?
-- **Revival timing:** When does the dead player roll: once at the start of each of their turns, or at another time? Does the success range reset after they revive?
-- **Boss scopes:** The original note said "make boss scopes optional". Is anything optional, or is this only about showing the boss AI card under the armor card?
