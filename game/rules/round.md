@@ -4,7 +4,12 @@ The battle is played in rounds. Each round has four phases.
 
 ## Before the first round: place your pawn
 
-At the start of a match every pawn waits off the board, beside its owner's mat. **Click a free hex** (or drag your pawn onto one) to choose where you start. You can't press Ready until your pawn is on the board.
+At the start of a match every pawn waits off the board, beside its owner's mat. **Click a free hex** (or drag your pawn onto one) to choose where you start. You can't press Ready until your pawn is on the board. Once it is there, only Movement (Willpower) moves it: it can't be dragged.
+
+## 0. Start of the round
+
+- **Dead players roll to revive** (see *Death* below).
+- If you have **sleeve tokens**, choose whether to spend them this round and on what (Attack, Defense or Movement).
 
 ## 1. Prepare
 
@@ -37,3 +42,17 @@ The bottom of the revealed AI card sets up the next round:
 
 - **Players:** that many players play, chosen at random. The others **rest** this round.
 - **Draw:** every player draws that many cards, up to a hand of **5 cards** at most (Miasma included); a full hand draws nothing. When your deck runs out, your Discard (Miasma included) is shuffled into a new deck.
+
+## Death
+
+When your life reaches **0**, you die:
+
+1. Your **life die breaks**. It comes back when you revive.
+2. You **discard your hand** (Miasma cards in it go back to your Miasma pile).
+3. You lose all your **equipment** (equipped Artifacts) and your Willpower cards: they go to your Discard.
+4. You **shuffle your deck**.
+5. Your **Awaken card stays** where it is.
+
+While dead you sit every round out, the boss can't target you, and your pawn stays on its hex as a pale ghost.
+
+**Reviving:** at the start of each round, roll a d20. On **1–10** you revive with **1 life**. Each miss lowers the range by 1 (1–9, then 1–8…, never below 1–1). After a miss you may spend **5 crystals** to roll again without lowering the range. Once you revive, the range resets to 1–10.

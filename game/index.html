@@ -110,7 +110,11 @@
   #start button.ghost:hover { background: rgba(110, 85, 160, 0.2); }
   #start button.stSkip { margin-top: 10px; border-color: transparent; color: #a99ec6; }
   #start button.stSkip:hover { color: #f1ecff; }
-  #start button[hidden], #start p[hidden] { display: none; }
+  #start button[hidden], #start p[hidden], #start div[hidden] { display: none; }
+  #start .stJoin { display: flex; gap: 8px; margin-top: 10px; }
+  #start .stJoin input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(146, 119, 200, 0.45); background: rgba(0, 0, 0, 0.3);
+    color: #f1ecff; font: 500 14px Inter, system-ui, sans-serif; text-transform: uppercase; }
+  #start .stJoin button { width: auto; padding: 10px 18px; }
   #start .stWarn { margin: 0 0 14px; padding: 9px 12px; border-radius: 9px; background: rgba(214, 120, 60, 0.14); border: 1px solid rgba(240, 150, 90, 0.4); color: #ffcfa8; font-size: 13px; }
   .stHome .stWarn { margin: 16px 0 0; }
   #start .stErr { color: #ffb4a8; text-align: center; margin: 12px 0 0; }
@@ -119,16 +123,26 @@
   .stSteps { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #7f7598; margin-bottom: 10px; }
   .stSteps .on { color: #f1ecff; font-weight: 600; } .stSteps .done { color: #a99ec6; }
   .stPage { min-height: 230px; }
-  /* boss armor card: always in view, under the turn summary (BossArmorUI); bigger on hover */
-  #bossArmor { position: fixed; top: 12px; left: 72px; z-index: 2; width: 128px; border-radius: 9px; overflow: hidden; cursor: zoom-in;
-    transition: width .2s ease, opacity .2s ease, box-shadow .2s ease; opacity: .78; mix-blend-mode: screen; }
-  /* idle: colours inverted + screen blend → the white card vanishes, its black lines glow light over the scene */
-  #bossArmor canvas { filter: invert(1); transition: filter .2s ease; }
-  #bossArmor:hover { width: 280px; opacity: 1; mix-blend-mode: normal; box-shadow: 0 6px 22px rgba(0,0,0,.55), 0 0 0 1px rgba(190,175,255,.25); }
-  #bossArmor:hover canvas { filter: none; }   /* inspected: the normal printed card */
+  /* boss cards (BossArmorUI): the armor card and, under it, the AI card (the next move — the back of the AI deck's top
+     card; during the boss's turn the card it plays), always in view under the turn summary; bigger on hover. A Boss
+     button shows / hides both. */
+  #bossArmor { position: fixed; top: 12px; left: 72px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; mix-blend-mode: screen; }
+  #bossArmor:has(.bcCard:hover) { mix-blend-mode: normal; }   /* the blend lives on the container (a fixed, z-indexed box isolates its children) */
   #bossArmor[hidden] { display: none; }
-  #bossArmor canvas { display: block; width: 100%; height: auto; }
-  .stNav { display: flex; gap: 10px; margin-top: 18px; } .stNav button[data-a=skip] { margin-left: auto; } .stNav button[hidden] { display: none; } .stNav button[data-a=next] { background: #2f8f5b; border-color: #4fb87e; }
+  #bossArmor .bcToggle { width: auto; padding: 4px 10px; border-radius: 8px; font: 600 12px Inter, system-ui, sans-serif; color: #d9cff5;
+    background: rgba(18, 14, 28, 0.7); border: 1px solid rgba(185, 164, 236, 0.35); cursor: pointer; }
+  #bossArmor .bcToggle:hover { background: rgba(110, 85, 160, 0.45); }
+  #bossArmor.closed .bcCard { display: none; }
+  #bossArmor .bcCard { width: 128px; border-radius: 9px; overflow: hidden; cursor: zoom-in;
+    transition: width .2s ease, opacity .2s ease, box-shadow .2s ease; opacity: .78; }
+  #bossArmor .bcCard[hidden] { display: none; }
+  /* idle: a white card's colours inverted + screen blend → the white vanishes, its black lines glow light over the scene;
+     a dark card (AI back) only needs the screen blend */
+  #bossArmor .bcCard canvas { display: block; width: 100%; height: auto; transition: filter .2s ease; }
+  #bossArmor .bcCard.inv canvas { filter: invert(1); }
+  #bossArmor .bcCard:hover { width: 280px; opacity: 1; box-shadow: 0 6px 22px rgba(0,0,0,.55), 0 0 0 1px rgba(190,175,255,.25); }
+  #bossArmor .bcCard:hover canvas { filter: none; }   /* inspected: the normal printed card */
+  .stNav { display: flex; gap: 10px; margin-top: 18px; }  .stNav button[hidden] { display: none; } .stNav button[data-a=next] { background: #2f8f5b; border-color: #4fb87e; }
   .stNav button[data-a=next]:hover { background: #37a268; }
   .stSeg { display: flex; gap: 10px; margin-top: 14px; } .stSeg button { font-size: 22px !important; padding: 16px !important; }
   .stSeg button.on, .stChars button.on { background: #6E55A0; border-color: #c3adff; box-shadow: 0 0 0 1px #c3adff; }
@@ -193,9 +207,19 @@
   #inspectUI.show { opacity: 1; }
   #pickTitle { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); white-space: nowrap;
     font: 600 30px Inter, system-ui, sans-serif; color: #b9a4ec; text-shadow: 0 2px 14px #000, 0 0 2px #000; letter-spacing: .01em; }
-  .attrBox { position: absolute; border: 2px solid rgba(110, 85, 160, 0.55); border-radius: 10px; background: rgba(110, 85, 160, 0.06);
-    transition: border-color .12s, background .12s, box-shadow .12s; }
-  .attrBox.hot { border-color: #8f78c4; background: rgba(143, 120, 196, 0.16); box-shadow: 0 0 18px rgba(160, 130, 230, 0.75), inset 0 0 10px rgba(160, 130, 230, 0.35); }
+  /* Usable card part: a slowly turning 3D prism beside it, plus a faint outline while hovered */
+  .attrMark { position: absolute; perspective: 220px; transform: translate(-100%, -50%); }
+  .attrMark .prism { position: absolute; inset: 0; transform-style: preserve-3d; animation: prismSpin 5s linear infinite; }
+  .attrMark .pf { position: absolute; left: 50%; top: 0; height: 100%; width: var(--fw); margin-left: calc(var(--fw) / -2);
+    background: linear-gradient(160deg, rgba(196, 176, 255, 0.85), rgba(110, 85, 160, 0.55) 55%, rgba(90, 220, 230, 0.6));
+    border: 1px solid rgba(230, 220, 255, 0.9); box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.35); backface-visibility: visible; }
+  .attrMark .pf:nth-child(1) { transform: rotateY(0deg) translateZ(var(--tz)); }
+  .attrMark .pf:nth-child(2) { transform: rotateY(120deg) translateZ(var(--tz)); }
+  .attrMark .pf:nth-child(3) { transform: rotateY(240deg) translateZ(var(--tz)); }
+  .attrMark.hot .prism { animation-duration: 1.4s; filter: drop-shadow(0 0 8px rgba(190, 160, 255, 0.95)); }
+  @keyframes prismSpin { from { transform: rotateX(-14deg) rotateY(0deg); } to { transform: rotateX(-14deg) rotateY(360deg); } }
+  .attrHot { position: absolute; border: 2px solid #8f78c4; border-radius: 10px; background: rgba(143, 120, 196, 0.12);
+    box-shadow: 0 0 18px rgba(160, 130, 230, 0.6); }
   #attrTip { position: absolute; width: 270px; transform: translate(-100%, -50%); padding: 12px 14px; border-radius: 10px;
     background: rgba(0, 0, 0, 0.92); border: 1px solid #6E55A0; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
     font: 500 17px/1.3 "Saira Condensed", sans-serif; color: #e8e4f0; opacity: 0; transition: opacity .12s; }
@@ -327,6 +351,43 @@
   #fxBanner.show { opacity: 1; transform: translate(-50%, 0); }
   #fxBanner b { display: block; font: 600 19px/1.2 Inter, system-ui, sans-serif; color: #b9a4ec; margin-bottom: 4px; }
   #fxBanner small { display: block; margin-top: 6px; color: #8d82b0; font-size: 12.5px; }
+  /* away from your seat (bird / board / Willpower view) during a match: a frame round the screen + Back */
+  #viewFrame { position: fixed; inset: 0; z-index: 3; pointer-events: none; border: 3px solid rgba(243, 211, 107, 0.75); border-radius: 4px;
+    box-shadow: inset 0 0 28px rgba(243, 211, 107, 0.25); opacity: 0; transition: opacity .2s; }
+  #viewFrame.show { opacity: 1; }
+  #viewFrame .vfBar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+    padding: 6px 8px 6px 14px; border-radius: 12px; background: rgba(18, 14, 28, 0.88); border: 1px solid rgba(243, 211, 107, 0.5);
+    font: 600 14px Inter, system-ui, sans-serif; color: #f3d36b; pointer-events: auto; white-space: nowrap; }
+  #viewFrame button { width: auto; padding: 7px 14px; border-radius: 9px; font: 600 14px Inter, system-ui, sans-serif; color: #fff;
+    background: #6E55A0; border: 1px solid #8f76c9; cursor: pointer; }
+  #viewFrame button:hover { background: #7f66b6; }
+  /* Awaken intro: your character card, big, with how Awaken works — then it flies to your Awaken space */
+  #awIntro { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; gap: 42px;
+    background: rgba(8, 6, 16, 0.72); backdrop-filter: blur(3px); opacity: 0; transition: opacity .35s; pointer-events: none; }
+  #awIntro.show { opacity: 1; pointer-events: auto; }
+  #awIntro.fly { background: transparent; backdrop-filter: none; }
+  #awIntro canvas { height: min(62vh, 560px); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(195, 173, 255, 0.5);
+    transform-origin: center; transition: transform .75s cubic-bezier(.5, 0, .25, 1), opacity .75s; }
+  #awIntro .awTxt { width: min(400px, 38vw); color: #e8e4f0; font: 400 15.5px/1.5 Inter, system-ui, sans-serif; transition: opacity .25s; }
+  #awIntro.fly .awTxt { opacity: 0; }
+  #awIntro .awTxt small { color: #a99ec6; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; font-size: 12px; }
+  #awIntro .awTxt h2 { margin: 4px 0 12px; font: 700 30px/1.15 Inter, system-ui, sans-serif; color: #fff; }
+  #awIntro .awTxt ul { margin: 10px 0 18px; padding-left: 18px; } #awIntro .awTxt li { margin: 6px 0; }
+  #awIntro .awTxt b { color: #f3d36b; font-weight: 600; }
+  #awIntro button { padding: 12px 22px; border-radius: 10px; border: 1px solid #c3adff; background: #6E55A0; color: #fff;
+    font: 600 15px/1 Inter, system-ui, sans-serif; cursor: pointer; } #awIntro button:hover { background: #7f66b6; }
+  #askUI { position: fixed; left: calc(50% + 26px); bottom: 120px; z-index: 30; transform: translate(-50%, 8px); width: max-content; min-width: 300px; max-width: min(520px, calc(100vw - 84px)); box-sizing: border-box;
+    padding: 16px 20px; border-radius: 14px; background: rgba(18, 14, 28, 0.92); border: 1px solid rgba(185, 164, 236, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); font: 400 15px/1.35 Inter, system-ui, sans-serif; color: #e9e4f5; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+  #askUI.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  #askUI b.t { display: block; font: 600 18px/1.2 Inter, system-ui, sans-serif; color: #f3d36b; margin-bottom: 6px; }
+  #askUI .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  #askUI button { width: auto; padding: 10px 18px; border-radius: 10px; font: 600 15px/1 Inter, system-ui, sans-serif; color: #fff;
+    background: #6E55A0; border: 1px solid #8f76c9; cursor: pointer; }
+  #askUI button:hover { background: #7f66b6; }
+  #askUI button.alt { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.25); }
+  #askUI .wait { margin-top: 10px; color: #a99ec6; font-size: 13.5px; }
   #moveUI { position: fixed; right: 26px; bottom: 26px; z-index: 4; display: flex; align-items: center; gap: 16px;
     opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s, transform .18s; }
   #moveUI.show { opacity: 1; pointer-events: auto; transform: none; }
@@ -335,6 +396,7 @@
   #moveConfirm { width: auto; padding: 12px 30px; border-radius: 12px; font: 600 20px/1 Inter, system-ui, sans-serif; color: #fff;
     background: #6E55A0; border: 1px solid #8f76c9; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 18px rgba(110, 85, 160, 0.45); }
   #moveConfirm:hover { background: #7f66b6; }
+  #moveConfirm:disabled { opacity: .4; cursor: default; background: rgba(127,102,182,.5); }
   #coord {
     position: fixed; pointer-events: none; padding: 4px 9px; border-radius: 6px; font: 700 14px Merriweather, serif;
     background: rgba(20, 16, 30, 0.85); border: 1px solid #7d62c0; transform: translate(14px, -50%); opacity: 0; transition: opacity .12s;
@@ -408,6 +470,8 @@
 <div id="fxLabels" aria-hidden="true"></div>
 <div id="miasmaFlash" aria-hidden="true"></div>
 <div id="fxBanner" aria-live="polite"></div>
+<div id="askUI"></div>
+<div id="viewFrame"><div class="vfBar"><span class="vfName"></span><button type="button" title="Back to your seat">← Back</button></div></div>
 <div id="moveUI"><div id="moveInfo"></div><button id="moveConfirm">Confirm</button></div>
 <aside id="turnPanel" aria-label="Turn summary" aria-live="polite"></aside>
 
@@ -1225,13 +1289,14 @@ const slotX = i => 50 + i * (COL_W + 13);           // slot left edge, design un
 const CARD_DW = 758, CARD_DH = 1278;                // card design units (matches the card editor)
 const CARD_UH = SLOT_H * 0.86, CARD_UW = CARD_UH * CARD_DW / CARD_DH;   // card size on the table
 const MAT_GAP_U = 24;                               // between Willpower and the spaces row
-const DZ_W = COL_W, DZ_H = 12 + Math.ceil(CARD_UH) + 12 + 44;      // deck space: card + label
+const DZ_W = COL_W, DZ_H = 12 + Math.ceil(CARD_UH) + 12 + 44;      // deck space: label + card
+const DZ_LABEL = 44, DZ_CARD_Y = DZ_LABEL + 8;                    // label strip at the far edge (toward the Willpower board — the hand never covers it), then the card
 const AREA_U = WP_H + MAT_GAP_U + DZ_H;             // whole mat depth
 const AREA_D = AREA_U * PX;                         // … in world units
 const WP_Z = (WP_H / 2 - AREA_U / 2) * PX;          // Willpower centre, mat-local z (−z = toward the board)
 const DZ_X = (slotX(3) + COL_W / 2 - WP_W / 2) * PX;
 const DZ_Z = (WP_H + MAT_GAP_U + DZ_H / 2 - AREA_U / 2) * PX;
-const DZ_CARD_Z = DZ_Z + (12 + CARD_UH / 2 - DZ_H / 2) * PX;            // pile centre
+const DZ_CARD_Z = DZ_Z + (DZ_CARD_Y + CARD_UH / 2 - DZ_H / 2) * PX;     // pile centre
 const AW_X = (slotX(0) + COL_W / 2 - WP_W / 2) * PX;                     // Awaken space: left, under slot 1
 // the four spaces sit under the four Willpower slots: Awaken · Miasma · Discard · Deck
 const MZ_X = (slotX(1) + COL_W / 2 - WP_W / 2) * PX;                     // Miasma space: under slot 2
@@ -1241,7 +1306,7 @@ const DS_X = (slotX(2) + COL_W / 2 - WP_W / 2) * PX;                     // Disc
 const SIDE_K = 0.82, SIDE_X = -WP_W / 2 * PX - 0.85 - CARD_UW * PX * SIDE_K / 2;
 const ART_Y = DZ_CARD_Z - WP_Z - (SLOT_Y + SLOT_H / 2 - WP_H / 2) * PX, ART_STEP = 3.5;
 // Willpower token (coin): sits in a slot's top-right corner; its slot = how many cards the player plays this turn
-const TOK_R = 0.42, TOK_H = 0.12, TOK_R_U = TOK_R / PX;
+const TOK_R = 0.6, TOK_H = 0.15, TOK_R_U = TOK_R / PX;     // 2026-12-07 (TASKS.md P2): bigger coin (was 0.42); values unchanged
 const tokenSlotPos = (i, out = new THREE.Vector3()) => out.set(
   (slotX(i) + COL_W - TOK_R_U - 16 - WP_W / 2) * PX, WP_THICK + TOK_H / 2 + 0.03, (SLOT_Y + TOK_R_U + 16 - WP_H / 2) * PX);
 // Seated view: the player's head sits behind the near edge of their mat; the hand floats in front of it.
@@ -1292,6 +1357,10 @@ function drawWillpower(player) {
       g.strokeStyle = '#000'; g.lineWidth = 3; g.stroke(); g.restore();
     }
     g.restore();
+    // coin target: a dashed ring where the coin sits in this slot (top-right corner)
+    const tx = x + COL_W - TOK_R_U - 16, ty = y + TOK_R_U + 16;
+    g.fillStyle = withAlpha(A, 0.14); g.beginPath(); g.arc(tx, ty, TOK_R_U + 6, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = withAlpha(A, 0.85); g.lineWidth = 3; g.setLineDash([10, 7]); g.stroke(); g.setLineDash([]);
   });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
@@ -1324,11 +1393,13 @@ function drawZone(player, label) {
   g.fillStyle = '#000'; g.fillRect(0, 0, DZ_W, DZ_H);
   g.strokeStyle = line; g.lineWidth = 3; g.beginPath(); g.roundRect(1.5, 1.5, DZ_W - 3, DZ_H - 3, 20); g.stroke();
   const cx = (DZ_W - CARD_UW) / 2;
-  g.fillStyle = withAlpha(A, 0.08); g.beginPath(); g.roundRect(cx, 12, CARD_UW, CARD_UH, 10); g.fill();
+  g.fillStyle = withAlpha(A, 0.08); g.beginPath(); g.roundRect(cx, DZ_CARD_Y, CARD_UW, CARD_UH, 10); g.fill();
   g.strokeStyle = withAlpha(A, 0.6); g.lineWidth = 2; g.setLineDash([9, 7]); g.stroke(); g.setLineDash([]);
-  g.beginPath(); g.moveTo(0, DZ_H - 44); g.lineTo(DZ_W, DZ_H - 44); g.strokeStyle = line; g.stroke();
-  g.fillStyle = A; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 34px "Grenze Gotisch", serif'; g.fillText(label, DZ_W / 2, DZ_H - 22);
+  // label (2026-12-07, TASKS.md P2: it was never readable): at the far edge, bigger, light text on a tinted strip
+  g.fillStyle = withAlpha(A, 0.28); g.beginPath(); g.roundRect(3, 3, DZ_W - 6, DZ_LABEL - 3, [17, 17, 0, 0]); g.fill();
+  g.beginPath(); g.moveTo(0, DZ_LABEL); g.lineTo(DZ_W, DZ_LABEL); g.strokeStyle = line; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#' + new THREE.Color(A).lerp(new THREE.Color('#ffffff'), 0.6).getHexString(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 33px Inter, system-ui, sans-serif'; g.letterSpacing = '3px'; g.fillText(label.toUpperCase(), DZ_W / 2, DZ_LABEL / 2 + 2); g.letterSpacing = '0px';
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
   return t;
@@ -1750,6 +1821,46 @@ const cardGeo = (() => {
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + CARD_W / 2) / CARD_W, (p.getY(i) + CARD_H / 2) / CARD_H);
   return geo;
 })();
+// Spell cards (TASKS.md P1, user 2026-12-06): an existing card whose text is a spell or an artifact (logic `spell:` /
+// `artifact`), not a character (Awaken) card. It has no Attack / Defense / Movement — it can only be played as a Spell —
+// and wears a holographic border. Marked when cards.json loads (Match.load → markSpellCards); the file is unchanged.
+function isSpellCardData(c, characters) {
+  if (!c || c.miasma || characters.has(c.name)) return false;
+  return /(^|[;\n])\s*(spell\s*:|artifact\b)/i.test(c.logic || '');
+}
+function markSpellCards(D) {
+  const chars = new Set(D.cards.map(c => c.starterDeck).filter(Boolean));
+  D.cards.forEach(c => {
+    if (c.spellCard || !isSpellCardData(c, chars)) return;
+    c.spellCard = true; c.attack = c.defense = c.movement = '';
+  });
+}
+// Holographic border: a thin rim over the card face whose rainbow shifts with the viewing angle and across the card
+// (no clock: it only changes as the card or the camera moves, so idle frames still draw nothing).
+const HOLO_MAT = new THREE.ShaderMaterial({
+  uniforms: { size: { value: new THREE.Vector2(CARD_W, CARD_H) }, rad: { value: CARD_W * 28 / CARD_DW }, bw: { value: CARD_W * 30 / CARD_DW } },
+  vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+    void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+      vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec2 size; uniform float rad; uniform float bw; varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+    vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+    void main() {
+      vec2 p = (vUv - 0.5) * size, q = abs(p) - size * 0.5 + rad;
+      float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad;          // < 0 inside the rounded card
+      float aa = fwidth(d) * 1.2;
+      float m = smoothstep(-bw - aa, -bw + aa, d) * (1.0 - smoothstep(-aa, 0.0, d));
+      if (m < 0.003) discard;
+      float f = dot(normalize(vN), normalize(vV));
+      float h = 0.55 * (vUv.x + vUv.y) + 1.6 * f + 0.08 * (vW.x - vW.z);
+      vec3 c = mix(hue(h), vec3(1.0), 0.22);
+      float spark = pow(max(0.0, sin((vUv.x - vUv.y) * 18.0 + f * 9.0)), 12.0);
+      c = mix(c, vec3(1.0), spark * 0.7);
+      float inner = smoothstep(-bw - aa, -bw + bw * 0.25, d);                   // darker hairline inside edge
+      gl_FragColor = vec4(c * (0.55 + 0.45 * inner), m * 0.96);
+    }`,
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12,
+});
+HOLO_MAT.extensions = { derivatives: true };
 // Invisible pick target, taller than the card downward so a lifted (hovered) card still covers its resting spot
 const hitGeo = new THREE.PlaneGeometry(CARD_W, CARD_H * 1.55).translate(0, -CARD_H * 0.275, 0);
 const HIT_MAT = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
@@ -1772,6 +1883,7 @@ class Card3D {
     this.glow = new THREE.Mesh(outlineGeo, this.glowMat); this.glow.position.z = -0.01; this.glow.renderOrder = -1;
     this.hit = new THREE.Mesh(hitGeo, HIT_MAT); this.hit.userData.card = this;
     this.group.add(this.shadow, this.glow, front, back, this.hit);
+    if (data && data.spellCard) { this.holo = new THREE.Mesh(cardGeo, HOLO_MAT); this.holo.position.z = 0.002; this.holo.renderOrder = 1; front.add(this.holo); }   // spell card: holographic border
     this.goal = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: new THREE.Vector3(1, 1, 1) };
     scene.add(this.group);
   }
@@ -1813,6 +1925,8 @@ function poseAt(matrix, x, y, z, rz, scale, out) {
 // Game randomness (decks, AI deck, who plays, boss ties) comes from a seeded generator, reset at every Match.start:
 // online, every computer gets the host's seed and runs the very same match. Visual randomness stays on Math.random.
 let gameRand = Math.random;
+const REVIVE_MAX = 10;                              // a dead player revives on a d20 roll of 1–10; each miss lowers it by 1
+const REVIVE_COST = 5;                              // crystals to reroll a missed revival roll without lowering the range
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = gameRand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /* Piles (perf, 2026-12-03): Deck / Miasma / Discard draw only their top card; the settled cards under it are
@@ -1862,6 +1976,7 @@ const Match = {
       const r = await fetch(new URL('cards.json', CARDS_BASE), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       this.data = await r.json();
+      markSpellCards(this.data);
     }
     return this.data;
   },
@@ -1878,7 +1993,8 @@ const Match = {
       if (!area.seat) return;
       const deckName = (this.characters && this.characters[i]) || STARTERS[i % STARTERS.length];
       const p = { area, index: i, deckName, deck: [], hand: [], slots: [null, null, null, null], awake: null, discard: [], miasma: [], turn: 1, ready: false, life: PLAYER_LIFE,
-        resting: false, lostTurn: false, skipNext: false, crystals: [], artifacts: [], sleeve: [], taunt: false, untargetable: false, tempDef: 0, tempFlex: [], defBonus: 0, nextStun: false };   // card-logic state (see Logic) · resting = not picked to play this turn (boss AI card) · skipNext = loses next turn
+        resting: false, lostTurn: false, skipNext: false, crystals: [], artifacts: [], sleeve: [], taunt: false, untargetable: false, tempDef: 0, tempFlex: [], defBonus: 0, nextStun: false,
+        dead: false, reviveMax: REVIVE_MAX, sleevePlan: null };   // dead: at 0 life until a revival roll · sleevePlan: where this turn's sleeve tokens go · card-logic state (see Logic) · resting = not picked to play this turn (boss AI card) · skipNext = loses next turn
       const all = D.cards.filter(c => c.starterDeck === deckName);
       // the character card named after the starter deck (Armatomata, Astruca) starts awakened, face up
       const awakeData = all.find(c => c.name === deckName);
@@ -1922,6 +2038,7 @@ const Match = {
       players: this.players.map(p => ({
         index: p.index, deckName: p.deckName, life: p.life, turn: p.turn, resting: p.resting, lostTurn: p.lostTurn, skipNext: p.skipNext,
         taunt: p.taunt, untargetable: p.untargetable, tempDef: p.tempDef, tempFlex: p.tempFlex, defBonus: p.defBonus, nextStun: p.nextStun,
+        dead: !!p.dead, reviveMax: p.reviveMax, sleevePlan: p.sleevePlan || null,
         tokenSlot: p.area.tokenSlot, rememberOn: !!p.area.awakeRememberOn, remember: p.area.awakeRemember || null,
         deck: ids(p.deck), hand: ids(p.hand), discard: ids(p.discard), miasma: ids(p.miasma), artifacts: ids(p.artifacts), sleeve: ids(p.sleeve),
         slots: p.slots.map(card), awake: card(p.awake), crystals: p.crystals.length,
@@ -1940,7 +2057,7 @@ const Match = {
     if (S.matchNo) Campaign.matchNo = S.matchNo;
     S.players.forEach(sp => {
       const p = this.players.find(q => q.index === sp.index); if (!p) return;
-      ['life', 'turn', 'resting', 'lostTurn', 'skipNext', 'taunt', 'untargetable', 'tempDef', 'defBonus', 'nextStun'].forEach(k => { if (k in sp) p[k] = sp[k]; });
+      ['life', 'turn', 'resting', 'lostTurn', 'skipNext', 'taunt', 'untargetable', 'tempDef', 'defBonus', 'nextStun', 'dead', 'reviveMax', 'sleevePlan'].forEach(k => { if (k in sp) p[k] = sp[k]; });
       p.tempFlex = sp.tempFlex || []; p.ready = !!p.resting;
       p.area.tokenSlot = sp.tokenSlot || 0; p.turnSlot = p.area.tokenSlot; p.shiftMiasma = [];
       p.area.awakeRememberOn = !!sp.rememberOn; p.area.awakeRemember = sp.remember || null;
@@ -1968,6 +2085,7 @@ const Match = {
       if (p.sleeve.length) SleeveDie.update(p);
       for (let k = 0; k < (sp.crystals || 0); k++) { const m = Crystals.mesh(0.42); m.position.copy(Crystals.matSpot(k)); p.area.group.add(m); p.crystals.push(m); }
       if (sp.pawn && p.pawn) { Pawns.place(p.pawn, sp.pawn.q, sp.pawn.r, true); if (sp.pawn.yaw != null) { p.pawn.yaw = sp.pawn.yaw; p.pawn.group.rotation.y = sp.pawn.yaw; } }
+      if (p.dead) this.deadLook(p, true);
       setTokenSlotNow(p);
     });
     // put the cards back in their saved numbering (Match.start numbers them by their place in this.cards)
@@ -2051,7 +2169,7 @@ const Match = {
     Move.cancel(); Boss.gen++; Tweens.clear(); Fx.clear(); BossFX.reset();   // gen: a boss turn still easing round doesn't land after the reset
     this.cards.forEach(c => c.dispose());
     this.players.forEach(p => (p.crystals || []).forEach(m => m.parent && m.parent.remove(m)));
-    Aim.cancel();
+    Aim.cancel(); Ask.cancel();
     this.players.forEach(p => SleeveDie.clear(p));
     this.cards = []; this.players = []; Pawns.clear(); Dice.clear(); BossCard.clear(); Orbs.clear(); Boss.showAttack(null); this.next = null; this.bossFocus = null; BossPlan.clear();
     this.hover = this.inspect = this.drag = null;
@@ -2175,8 +2293,21 @@ const Match = {
   tableCardHits(only = null) {           // only = a player → just that player's table cards
     const list = [];
     if (this.inspect) list.push(this.inspect.hit);
-    this.players.forEach(p => { if (!p.area.group.visible || (only && p !== only)) return; p.slots.forEach(c => c && list.push(c.hit)); if (p.awake) list.push(p.awake.hit); if (p.discard.length) list.push(p.discard.at(-1).hit); if (p.miasma.length) list.push(p.miasma.at(-1).hit); });
+    this.players.forEach(p => { if (!p.area.group.visible || (only && p !== only)) return; p.slots.forEach(c => c && list.push(c.hit)); if (p.awake) list.push(p.awake.hit); if (p.discard.length) list.push(p.discard.at(-1).hit); if (p.miasma.length) list.push(p.miasma.at(-1).hit);
+      p.artifacts.forEach(c => list.push(c.hit));                          // equipped artifacts: click to read (TASKS.md P2)
+      if (p.sleeve.length) { const t = p.sleeve.at(-1); t.ensureFace(); list.push(t.hit); }   // sleeve tokens: the top one reads face up
+    });
     return list;
+  },
+  // Bird view: equipped artifacts and the top sleeve token can be read (only read) by anyone (TASKS.md P2)
+  pickReadable() {
+    const list = [];
+    this.players.forEach(p => { if (!p.area.group.visible) return; p.artifacts.forEach(c => list.push(c.hit));
+      if (p.sleeve.length) { const t = p.sleeve.at(-1); t.ensureFace(); list.push(t.hit); } });
+    if (!list.length) return null;
+    raycaster.setFromCamera(mouse, camera);
+    const h = raycaster.intersectObjects(list, false)[0];
+    return h ? h.object.userData.card || null : null;
   },
   // Free / bird camera: only table cards (and the one being read)
   pickTableCard() {
@@ -2349,6 +2480,7 @@ const Match = {
   // free slots; locked cards can't go back to the hand and the token can't go below them. Then draw back up to 5.
   endTurn(p = this.me) {
     if (!p) return;
+    p.sleevePlan = null;                              // tokens not used this turn stay in the sleeve
     if (p === this.me) this.cancel();
     // purify: Willpower slots left uncovered this turn — slot 2 purifies 2, slot 3 purifies 1 — clear Miasma from the hand
     const purify = (p.slots[1] ? 0 : 2) + (p.slots[2] ? 0 : 1);
@@ -2386,7 +2518,7 @@ const Match = {
   // When every player is ready the turn resolves in order (players by movement, then the boss).
   toggleReady(p = this.me) {
     if (!p || !this.started || this.resolving) return;
-    if (p.resting) { Sound.error(); setStatus(`${p.area.player.name} ${p.lostTurn ? 'lost this turn' : 'sits this turn out'} — the boss's AI card chose who plays`); return; }
+    if (p.resting) { Sound.error(); setStatus(p.dead ? `${p.area.player.name} is dead — they roll to revive at the start of each turn` : `${p.area.player.name} ${p.lostTurn ? 'lost this turn' : 'sits this turn out'} — the boss's AI card chose who plays`); return; }
     if (!p.ready && p.pawn && !p.pawn.placed) { Sound.error(); setGoal(`${p.area.player.name} (${p.deckName}): place your pawn on the board before getting ready — click a free hex`); return; }
     this.cancel();
     // going Ready without an Awaken attribute: use the remembered one, or show the Awaken card and ask for it
@@ -2449,7 +2581,7 @@ const Match = {
     for (const p of order) {
       if (!alive()) return;
       if (p.resting) {                                  // not picked to play this turn (or lost it): nothing to resolve
-        this.acting = { p, step: 'rest' }; setStatus(`${p.deckName} ${p.lostTurn ? 'lost this turn' : 'sits this turn out'}`);
+        this.acting = { p, step: 'rest' }; setStatus(`${p.deckName} ${p.dead ? 'is dead' : p.lostTurn ? 'lost this turn' : 'sits this turn out'}`);
         p.turn++; await wait(500); if (!alive()) return;
         continue;
       }
@@ -2472,20 +2604,23 @@ const Match = {
     this.bossFocus = null;
     if (!alive() || !nx) return;
     this.acting = null; this.lit = null;
-    this.turn++; this.resolving = false;
+    this.turn++;
     if (home != null && !(Play.active && Play.seat === home)) { Bird.on = false; Play.enter(home); }
     Sound.whoosh(0.5, 0.14);
-    this.beginTurn(nx);
+    await this.beginTurn(nx);
     invalidate();
   },
   // Next turn, as the boss's AI card says: `players` of them (picked at random among those who didn't lose their turn)
   // play, the others rest; everyone draws `draw` cards.
-  beginTurn(nx) {
+  async beginTurn(nx) {
+    const ep = this.epoch, alive = () => ep === this.epoch;
+    this.resolving = true;                            // revival rolls / sleeve questions first: nobody plays cards yet
     this.next = nx;
     this.players.forEach(p => { p.taunt = false; p.untargetable = false; p.tempDef = 0; p.tempFlex = []; p.defBonus = 0; });   // "until next turn" effects end
-    const pool = shuffle(this.players.filter(p => !p.skipNext));
+    for (const p of this.players.filter(q => q.dead)) { await this.reviveRoll(p, alive); if (!alive()) return; }
+    const pool = shuffle(this.players.filter(p => !p.skipNext && !p.dead));
     const play = new Set(pool.slice(0, Math.max(0, Math.min(nx.players ?? this.players.length, pool.length))));
-    this.players.forEach(p => { p.lostTurn = p.skipNext; p.skipNext = false; p.resting = !play.has(p); p.ready = p.resting; });
+    this.players.forEach(p => { p.lostTurn = p.skipNext && !p.dead; p.skipNext = false; p.resting = !play.has(p); p.ready = p.resting; });
     // the Awaken free action lasts one turn: pick it again (or the remembered one comes back)
     this.players.forEach(p => { if (p.awake) this.setAction(p.awake, (!p.resting && p.area.awakeRemember) || null); });
     let t = 300;
@@ -2493,11 +2628,96 @@ const Match = {
     Net.checkSync();
     const rest = this.players.filter(p => p.resting);
     setStatus(`Turn ${this.turn} begins${nx.stunned ? ' (the boss is stunned)' : ''}. Playing: ${[...play].map(p => p.deckName).join(', ') || 'nobody'}` +
-      (rest.length ? `. Sitting out: ${rest.map(p => p.deckName + (p.lostTurn ? ' (lost the turn)' : '')).join(', ')}` : '') +
+      (rest.length ? `. Sitting out: ${rest.map(p => p.deckName + (p.dead ? ' (dead)' : p.lostTurn ? ' (lost the turn)' : '')).join(', ')}` : '') +
       `. Everyone draws ${nx.draw} card${nx.draw === 1 ? '' : 's'}`);
-    if (Play.active && this.me && this.me.resting) Fx.banner(`${this.me.area.player.name} rests`, this.me.lostTurn ? 'Hit by the boss: this player loses this turn.' : `The boss's card lets ${play.size} player${play.size === 1 ? '' : 's'} play this turn.`, null, 2600);
-    this.seatGoal();
+    if (Play.active && this.me && this.me.resting && !this.me.dead) Fx.banner(`${this.me.area.player.name} rests`, this.me.lostTurn ? 'Hit by the boss: this player loses this turn.' : `The boss's card lets ${play.size} player${play.size === 1 ? '' : 's'} play this turn.`, null, 2600);
+    for (const p of [...play]) if (p.sleeve.length) { await wait(400); if (!alive()) return; await this.askSleeve(p, alive); if (!alive()) return; }
+    this.resolving = false;
+    this.seatGoal(); invalidate();
     if (this.players.every(p => p.ready)) { this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 1600)); }   // nobody can play
+  },
+  // --- Death (TASKS.md P1): at 0 life the player dies. The life die breaks (back on revival); hand, Willpower cards and
+  // equipment go to the Discard (Miasma in the hand goes back to the Miasma pile); the deck is shuffled; the Awaken card
+  // stays. A dead player sits every turn out, isn't a boss target, and their pawn stays on its hex as a ghost.
+  async die(p) {
+    Object.assign(p, { dead: true, life: 0, reviveMax: REVIVE_MAX, taunt: false, untargetable: false, nextStun: false, sleevePlan: null, ready: true });
+    Sound.crack(); Sound.thud(1);
+    this.deadLook(p, true);
+    Fx.float(Pawns.top(p.pawn), `${p.deckName} dies`, 'hurt big', 2000);
+    Fx.banner(`${p.deckName} dies`, 'Their life die breaks. Hand, Willpower cards and equipment go to the Discard, the deck is shuffled, the Awaken card stays.',
+      `Revives on a d20 roll of 1–${REVIVE_MAX} at the start of a turn`);
+    await wait(900);
+    let k = 0;
+    p.hand.splice(0).forEach(c => {
+      this.setAction(c, null);
+      if (c.data.miasma) { p.miasma.push(c); this.fly(c, 'miasma', k++ * 110, { dur: 700, arc: 1.2 }); }
+      else { p.discard.push(c); this.fly(c, 'discard', k++ * 110, { dur: 700, arc: 1.2, spin: Math.PI }); }
+    });
+    p.slots.forEach((c, i) => { if (!c) return; p.slots[i] = null; c.locked = false; this.setAction(c, null); p.discard.push(c); this.fly(c, 'discard', k++ * 110, { dur: 700, arc: 1.2 }); });
+    p.artifacts.splice(0).forEach(c => { p.discard.push(c); this.fly(c, 'discard', k++ * 110, { dur: 800, arc: 1.6 }); });
+    if (p.awake) this.setAction(p.awake, null);
+    shuffle(p.deck);
+    this.arrange(p);
+    setStatus(`${p.deckName} dies: hand, Willpower cards and equipment go to the Discard and the deck is shuffled. They revive on a d20 roll of 1–${REVIVE_MAX} at the start of a turn`);
+    invalidate();
+    await wait(1200);
+  },
+  // dead: the life die is hidden (broken) and the pawn turns into a pale ghost; alive again: both come back
+  deadLook(p, on) {
+    const d = p.die, pw = p.pawn;
+    if (d) {
+      if (on && d.mesh.visible) { const w = d.mesh.getWorldPosition(new THREE.Vector3()); Fx.ring(w.setY(0.05), '#ff6b7a', 700); }
+      d.mesh.visible = !on;
+    }
+    if (pw) {
+      if (!pw.baseColor) pw.baseColor = pw.mat.color.clone();
+      pw.mat.color.copy(on ? new THREE.Color('#9a95a8') : pw.baseColor); pw.mat.emissive.copy(pw.mat.color);
+      pw.mat.transparent = on; pw.mat.opacity = on ? 0.35 : 1; pw.mat.depthWrite = !on; pw.mat.needsUpdate = true;
+    }
+    renderer.shadowMap.needsUpdate = true; invalidate();
+  },
+  revive(p) {
+    Object.assign(p, { dead: false, life: 1, reviveMax: REVIVE_MAX });
+    this.deadLook(p, false);                          // the die comes back and rolls to 1 (Dice.sync)
+    Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#6fe0c0', 900); Sound.purify();
+    Fx.float(Pawns.top(p.pawn), 'Revived · 1 life', 'purify', 1800);
+    setStatus(`${p.deckName} revives with 1 life`);
+  },
+  spendCrystals(p, n) {
+    p.crystals.splice(-n).forEach(m => m.parent && m.parent.remove(m));
+    renderer.shadowMap.needsUpdate = true; invalidate();
+  },
+  // a dead player's d20 roll at the start of a turn: 1–reviveMax revives (1 life); a miss lowers the range by 1 (never
+  // below 1–1), unless the player spends REVIVE_COST crystals to roll again with the range unchanged
+  async reviveRoll(p, alive) {
+    for (;;) {
+      const need = p.reviveMax, roll = 1 + (gameRand() * 20 | 0), ok = roll <= need;
+      Sound.pickup();
+      Fx.float(Pawns.top(p.pawn), `Revival roll: ${roll}`, ok ? 'purify' : 'miss', 1700);
+      Fx.banner(`${p.deckName}: revival roll`, `d20 = ${roll} · needs 1–${need}`, ok ? 'Revived' : 'Still dead');
+      await wait(1300); if (!alive()) return;
+      if (ok) { this.revive(p); await wait(1100); return; }
+      if (p.crystals.length >= REVIVE_COST) {
+        const c = await Ask.run(p, `Revival roll ${roll}: missed (needs 1–${need})`,
+          `Spend ${REVIVE_COST} crystals to roll again with the range still 1–${need}?` + (need > 1 ? ` If not, the range drops to 1–${need - 1}.` : ''),
+          [{ id: 'reroll', label: `Roll again (${REVIVE_COST} ◆)` }, { id: 'keep', label: 'No', alt: true }]);
+        if (!alive()) return;
+        if (c === 'reroll') { this.spendCrystals(p, REVIVE_COST); setStatus(`${p.deckName} spends ${REVIVE_COST} crystals to roll again`); await wait(500); continue; }
+      }
+      p.reviveMax = Math.max(1, need - 1);
+      setStatus(`${p.deckName} stays dead (rolled ${roll}, needed 1–${need}). Next turn they revive on 1–${p.reviveMax}`);
+      await wait(900); return;
+    }
+  },
+  // sleeve tokens (Astruca): at the start of the turn the player says whether to spend them this turn and on what
+  async askSleeve(p, alive) {
+    const n = p.sleeve.length;
+    const c = await Ask.run(p, `Spend ${n} sleeve token${n === 1 ? '' : 's'}?`,
+      `+${n} to one of this turn's actions. Tokens you don't spend stay in the sleeve.`,
+      [{ id: 'attack', label: `+${n} Attack` }, { id: 'defense', label: `+${n} Defense` }, { id: 'movement', label: `+${n} Movement` }, { id: 'none', label: 'Not this turn', alt: true }]);
+    if (!alive()) return;
+    p.sleevePlan = c === 'none' ? null : c;
+    setStatus(c === 'none' ? `${p.deckName} keeps their ${n} sleeve token${n === 1 ? '' : 's'} for later` : `${p.deckName} will add +${n} to their ${c} this turn`);
   },
   // Stun / lost turn: the boss skips its next turn — no AI card is revealed (console: Triumph.Match.stunBoss())
   stunBoss() { BOSS.stunned = true; Fx.float(Boss.top(), 'Stunned', 'miss', 1600); setStatus(`${BOSS.name} is stunned and will skip its next turn`); invalidate(); },
@@ -2531,7 +2751,7 @@ const Match = {
     }
     return { players: +d.players || this.players.length, draw: +d.draw || 0 };
   },
-  bossPawns() { return Pawns.list.filter(pw => pw.placed); },
+  bossPawns() { return Pawns.list.filter(pw => pw.placed && !pw.player.dead); },   // the dead aren't targets
   // The boss walks into a pawn: the pawn is pushed one hex the same way (dq, dr). At the board's edge (or blocked by a
   // pawn / crystal) it slides along the border instead: a free neighbour no closer to the boss, preferring
   // hexes nearer the edge (ties random). Returns false when it can't go anywhere (the boss is blocked).
@@ -2738,7 +2958,7 @@ const Match = {
       setStatus(`${name} attacks ${t.name}'s ${sname.toLowerCase()} armor with ${dmg}, but it takes ${v} to break it — no effect`);
     } else {
       BOSS.broken[side] = true; Boss.updateArmor(); Boss.crack();
-      Fx.ring(Boss.top().setY(THICK + 0.05), '#ff6b7a', 800);
+      Fx.ring(Boss.top().setY(THICK + 0.05), '#5cff9d', 800);
       Fx.float(Boss.top(), `${sname} armor broken`, 'dmg big', 1800);
       Sound.crack();
       setStatus(`${name} breaks ${t.name}'s ${sname.toLowerCase()} armor (${v}) — the core can now be hit from that side`);
@@ -2797,8 +3017,10 @@ const Match = {
   },
   // Sleeve pile (Astruca): its tokens add to the player's next standard action (Attack / Defense / Movement); then the
   // sleeve goes to the Discard. Returns the bonus (0 when the pile is empty).
+  // Spent only on the attribute the player picked at the start of the turn (`p.sleevePlan`, see askSleeve).
   useSleeve(p, what) {
-    const n = p.sleeve.length; if (!n) return 0;
+    const n = p.sleeve.length; if (!n || p.sleevePlan !== what.toLowerCase()) return 0;
+    p.sleevePlan = null;
     const cards = p.sleeve.splice(0);
     cards.forEach((c, k) => { p.discard.push(c); this.fly(c, 'discard', 200 + k * 140, { dur: 700, arc: 1.4, spin: Math.PI }); });
     SleeveDie.update(p);
@@ -2869,6 +3091,7 @@ const Match = {
       Fx.float(Pawns.top(pw), `−${excess}`, 'hurt big', 1600);
       Sound.thud(1);
       setStatus(`${from} hits ${p.deckName} for ${dmg} damage` + (dv ? ` · ${dv} blocked` : '') + ` · ${excess} damage · life ${p.life}`);
+      if (p.life <= 0 && !p.dead) { await wait(900); await this.die(p); }
     } else {
       Fx.float(Pawns.top(pw), 'Blocked', 'def', 1400);
       setStatus(`${from} attacks ${p.deckName} for ${dmg}, but Defense ${dv} blocks all of it`);
@@ -3371,7 +3594,7 @@ cv.addEventListener('pointerdown', e => {
     const tk = !Match.inspect && Match.pickToken();
     if (tk) { Match.tokenDrag = { area: tk, sx: e.clientX, sy: e.clientY, moved: false, slot: null, point: null }; cv.setPointerCapture(e.pointerId); return; }
     const c = Match.pick();
-    const pw = !c && !Match.inspect ? Pawns.pick(true) : null;     // your own pawn: drag it on the board
+    const pw = !c && !Match.inspect ? Pawns.pick(true) : null;     // your own waiting pawn: drag it onto the board
     if (pw) { Pawns.begin(pw, e); cv.setPointerCapture(e.pointerId); return; }
     if (Match.inspect && c !== Match.inspect) {
       const read = Match.inspect;
@@ -3390,8 +3613,8 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   // out of a seat (free / bird camera) nothing of a player can be touched — cards, mats, tokens — only the pawns
-  // (and the boss's armor card, which anyone can read)
-  const bc = BossCard.pick();
+  // (and the boss's armor card, equipped artifacts and sleeve tokens, which anyone can read)
+  const bc = BossCard.pick() || (Match.started ? Match.pickReadable() : null);
   if (bc || Match.inspect) { cardClick = { card: bc, sx: e.clientX, sy: e.clientY }; return; }
   const pw = Pawns.pick(false);
   if (pw) { Pawns.begin(pw, e); controls.enabled = false; cv.setPointerCapture(e.pointerId); return; }
@@ -3865,6 +4088,29 @@ const InspectVeil = (() => {
     },
   };
 })();
+// One spinning prism per usable card part (kept between updates so the spin doesn't restart).
+function syncAttrMarks(regions, l, t, kx, ky) {
+  const box = $('attrBoxes'), seen = new Set();
+  for (const [k, g] of Object.entries(regions)) {
+    seen.add(k);
+    let m = box.querySelector(`.attrMark[data-k="${k}"]`);
+    if (!m) {
+      m = document.createElement('div'); m.className = 'attrMark'; m.dataset.k = k;
+      m.innerHTML = '<div class="prism"><div class="pf"></div><div class="pf"></div><div class="pf"></div></div>';
+      box.appendChild(m);
+    }
+    const hh = g.h * ky, sz = Math.max(14, Math.min(34, hh * 0.75)), fw = sz * 0.62;
+    Object.assign(m.style, { left: (l - 10) + 'px', top: (t + (g.y + g.h / 2) * ky) + 'px', width: sz + 'px', height: sz + 'px' });
+    m.style.setProperty('--fw', fw + 'px'); m.style.setProperty('--tz', (fw * 0.2887) + 'px');
+    m.classList.toggle('hot', k === Match.attrHover);
+  }
+  for (const m of [...box.querySelectorAll('.attrMark')]) if (!seen.has(m.dataset.k)) m.remove();
+  let hot = box.querySelector('.attrHot');
+  const g = regions[Match.attrHover];
+  if (!g) { hot?.remove(); return; }
+  if (!hot) { hot = document.createElement('div'); hot.className = 'attrHot'; box.appendChild(hot); }
+  Object.assign(hot.style, { left: (l + g.x * kx) + 'px', top: (t + g.y * ky) + 'px', width: (g.w * kx) + 'px', height: (g.h * ky) + 'px' });
+}
 function updateInspectUI() {
   const c = Match.inspect, ui = $('inspectUI');
   if (!c) { if (inspectKey) { inspectKey = ''; ui.classList.remove('show'); $('awakeRemember').classList.remove('show'); } return; }
@@ -3886,14 +4132,13 @@ function updateInspectUI() {
   rem.classList.toggle('show', awake);
   if (awake) { rem.style.left = (l - 16) + 'px'; rem.style.top = b + 'px'; $('awakeRememberBox').checked = !!area.awakeRememberOn; }
   const kx = (r - l) / CARD_DW, ky = (b - t) / CARD_DH, regions = pickable ? attrRegions(c.data) : {};
-  $('attrBoxes').innerHTML = Object.entries(regions).map(([k, g]) =>
-    `<div class="attrBox${k === Match.attrHover ? ' hot' : ''}" style="left:${l + g.x * kx}px;top:${t + g.y * ky}px;width:${g.w * kx}px;height:${g.h * ky}px"></div>`).join('');
+  syncAttrMarks(regions, l, t, kx, ky);
   const tip = $('attrTip'), k = Match.attrHover;
   if (k && regions[k]) {
     const A = ATTRS[k], g = regions[k];
     const note = awake ? (k === 'spell' ? 'Awaken free action: resolved before your Willpower actions.' : `Awaken free action: added to your Willpower's ${A.name} — or resolved before your Willpower actions if there's none.`) : A.note;
     tip.innerHTML = `<b>${A.name}${awake ? ' · free' : ''}</b>${A.line(c.data[k])}` + (note ? `<hr><div class="note">${note}</div>` : '');
-    tip.style.left = (l - 16) + 'px'; tip.style.top = (t + (g.y + g.h / 2) * ky) + 'px';
+    tip.style.left = (l - 56) + 'px'; tip.style.top = (t + (g.y + g.h / 2) * ky) + 'px';
     tip.classList.add('show');
   } else tip.classList.remove('show');
 }
@@ -3946,7 +4191,7 @@ const TurnUI = {
     const ac = Match.acting;
     const top = BossCard.ai.deck.at(-1);
     const dataSig = [Match.turn, Match.resolving, ac ? (ac.boss ? 'boss' + ac.step : ac.p.index + ac.step) : '', BOSS.life, BOSS.stunned, top ? top.data.id + BossCard.ai.deck.length : '-', Crystals.count(),
-      ...order.map(p => [p.index, p.pawn ? p.pawn.q + ',' + p.pawn.r : '', p.crystals.length, p.ready, p.resting, p.lostTurn, p.skipNext, p.life, p.miasma.length, p.slots.map(c => c ? c.data.id + c.action + (c.locked ? 'L' : '') : '-').join('')].join(':'))].join('|');
+      ...order.map(p => [p.index, p.pawn ? p.pawn.q + ',' + p.pawn.r : '', p.crystals.length, p.ready, p.resting, p.lostTurn, p.skipNext, p.life, p.dead ? p.reviveMax : 0, p.miasma.length, p.slots.map(c => c ? c.data.id + c.action + (c.locked ? 'L' : '') : '-').join('')].join(':'))].join('|');
     const sig = dataSig + '|' + (Play.active ? Play.seat : -1);   // the seat you view changes the look, but isn't news
     if (sig === this.sig) return;
     Campaign.capture();
@@ -3970,7 +4215,7 @@ const TurnUI = {
       t.spells.forEach((n, j) => stats.push(chip(id, 'sp' + j, `<span class="tpStat" title="Spell">✦ ${esc(n)}</span>`)));
       const me = Play.active && p.index === Play.seat, acting = ac && ac.p === p;
       const now = acting && ac.step ? `<div class="tpNow">${{ attack: 'attacking…', defense: 'on guard…', movement: 'moving…', spell: 'casting…', end: 'turn over', rest: 'resting' }[ac.step] || ''}</div>`
-        : p.resting ? `<div class="tpNow">${p.lostTurn ? 'lost this turn' : 'rests this turn'}</div>` : p.skipNext ? '<div class="tpNow">loses next turn</div>' : '';
+        : p.dead ? `<div class="tpNow">dead · revives on 1–${p.reviveMax}</div>` : p.resting ? `<div class="tpNow">${p.lostTurn ? 'lost this turn' : 'rests this turn'}</div>` : p.skipNext ? '<div class="tpNow">loses next turn</div>' : '';
       const stc = p.resting ? ' rest' : p.ready ? ' ready' : '';
       const fx = rowFx(id, Object.keys(cur).filter(x => x.startsWith(id + ':')).map(x => cur[x]).join('') + now + stc + (p.pawn ? `@${p.pawn.q},${p.pawn.r}` : ''));   // a pawn move flashes its row too
       return `<div class="tpItem${me ? ' me' : ''}${acting ? ' acting' : ''}${p.resting ? ' resting' : p.ready ? ' ready' : ''}${fx}" style="--pc:${col}" data-seat="${p.index}" title="${esc(p.area.player.name)}${me ? ' (you)' : ' — click to take this seat'}">
@@ -4000,14 +4245,13 @@ TurnUI.el.addEventListener('click', e => {
 });
 // "Remember my choice": the Awaken attribute picked now comes back by itself every turn (no prompt at Ready)
 $('awakeRememberBox').addEventListener('change', e => { const p = Match.me; if (p) Match.setRemember(p, e.target.checked); });
-// a player move (sent to everyone online): p's pawn dragged to (q, r) outside the Movement step
+// a player move (sent to everyone online): p's waiting pawn deployed on (q, r) — clicked or dragged there
 Match.placePawn = function (p, q, r) {
-  const pw = p.pawn; if (!pw || !Pawns.valid(pw, q, r)) return;
-  const first = !pw.placed;
+  const pw = p.pawn; if (!pw || pw.placed || !Pawns.valid(pw, q, r)) return;   // deploy only: a pawn on the board moves by Movement
   Pawns.place(pw, q, r); Sound.thud(0.6);
   const left = Pawns.undeployed();
   if (p === Match.me) Match.timers.push(setTimeout(() => Match.seatGoal(), 300));
-  setStatus(first ? `${p.area.player.name} placed their pawn${left.length ? `. Still waiting for ${left.map(o => o.area.player.name).join(', ')} to place theirs` : ' — everyone is on the board'}` : `${p.area.player.name} moved their pawn`);
+  setStatus(`${p.area.player.name} placed their pawn${left.length ? `. Still waiting for ${left.map(o => o.area.player.name).join(', ')} to place theirs` : ' — everyone is on the board'}`);
 };
 // a player move (sent to everyone online): the remembered pick changes what Ready does on every computer
 Match.setRemember = function (p, on) {
@@ -4019,7 +4263,25 @@ Match.setRemember = function (p, on) {
 };
 $('awakeRemember').addEventListener('pointerdown', e => e.stopPropagation());
 $('endTurn').addEventListener('click', () => { if (Play.active) Match.toggleReady(); });
+// Camera indicator (TASKS.md P2): during a match, in the bird / board / Willpower views (not while a Movement or an
+// attack choice frames the board) a frame round the screen names the view, with Back → the player's seat view.
+const ViewFrame = {
+  el: null, key: '',
+  sync() {
+    const on = Match.started && !Play.active && !Move.st && !Aim.st && !Start.on;
+    const name = !on ? '' : Bird.on ? (Bird.kind === 'willpower' ? 'Willpower view' : 'Board view') : 'Bird view';
+    if (name === this.key) return;
+    this.key = name;
+    this.el ||= $('viewFrame');
+    this.el.classList.toggle('show', !!name);
+    if (name) this.el.querySelector('.vfName').textContent = name;
+  },
+  back() { Bird.on = false; Bird.back = null; Play.enter(Net.on && Net.seat < Match.players.length ? Net.seat : Seats.areas[Play.seat] ? Play.seat : 0); Sound.tick(1.1, 0.04); invalidate(); },
+};
+$('viewFrame').querySelector('button').addEventListener('click', e => { e.stopPropagation(); ViewFrame.back(); });
+$('viewFrame').querySelector('button').addEventListener('pointerdown', e => e.stopPropagation());
 function frame(now) {
+  ViewFrame.sync(); BossArmorUI.syncAI();
   let moving = !!(drag && drag.moved);
   Board.tiles.forEach(t => { if (t.anim) { stepAnim(t, now); moving = true; } });
   if (Tweens.step(now)) moving = true;
@@ -4567,7 +4829,8 @@ const Scene = (() => {
   if (!st || !PRESETS[st.preset]) st = { preset: 'lair', time: 'night', v: resolve('lair', 'night') };
   st.v = { ...resolve(st.preset, st.time), ...st.v };
   let animate = st.animate !== false;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...st, animate })); } catch {} };
+  // remote = the change came from another player online (don't send it back); a local change goes to everyone (Net)
+  const save = (remote = false) => { try { localStorage.setItem(KEY, JSON.stringify({ ...st, animate })); } catch {} if (!remote) api.onChange?.(); };
   const inputs = [...el.querySelectorAll('[data-e]')];
   const sync = () => {
     inputs.forEach(i => { i.value = st.v[i.dataset.e]; });
@@ -4613,7 +4876,8 @@ const Scene = (() => {
       return true;
     },
     get state() { return st; }, PRESETS, TIMES,
-    setState(s) { if (!s || !PRESETS[s.preset]) return; st = { preset: s.preset, time: s.time || PRESETS[s.preset].time, v: { ...resolve(s.preset, s.time || PRESETS[s.preset].time), ...(s.v || {}) } }; apply(st.v); sync(); save(); },
+    setState(s, remote = false) { if (!s || !PRESETS[s.preset]) return; st = { preset: s.preset, time: s.time || PRESETS[s.preset].time, v: { ...resolve(s.preset, s.time || PRESETS[s.preset].time), ...(s.v || {}) } }; apply(st.v); sync(); save(remote); },
+    onChange: null,                                // set by Net: online, a scene change is sent to every player
   };
   const tmpPX = new THREE.Vector2();
   PX.value = renderer.getDrawingBufferSize(tmpPX).y / (2 * Math.tan(camera.fov * D2R / 2));
@@ -4775,12 +5039,12 @@ const Boss = (() => {
       const c = Grid.hexCenter(this.q, this.r).add(turnRight(this.front, i * Math.PI / 3).multiplyScalar(SQ3 * R));
       return Grid.hexAt(c.x, c.z);
     },
-    // broken armor: a glowing crimson hex on the board where the core is exposed + the armor card repainted
+    // broken armor: a glowing green hex on the board where the core is exposed (attack from there) + the armor card repainted
     marks: [],
     updateArmor() {
       if (!this.marks.length) for (let i = 0; i < 6; i++) {
-        const m = new THREE.Mesh(MOVE_HEX, new THREE.MeshBasicMaterial({ color: '#ff3b5c', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-        const e = new THREE.LineLoop(MOVE_EDGE, new THREE.LineBasicMaterial({ color: '#ff6b7a', toneMapped: false }));
+        const m = new THREE.Mesh(MOVE_HEX, new THREE.MeshBasicMaterial({ color: '#2fd27a', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+        const e = new THREE.LineLoop(MOVE_EDGE, new THREE.LineBasicMaterial({ color: '#5cff9d', toneMapped: false }));
         e.position.y = 0.003; m.add(e); m.renderOrder = 3; m.visible = false; boardInner.add(m); this.marks.push(m);
       }
       ARMOR_SIDES.forEach(([side], i) => {
@@ -4873,6 +5137,7 @@ const Boss = (() => {
       boardInner.add(g); invalidate();
     },
     hit() {                                        // struck: red flash + shake
+      if (BossCard.card) paintBossCard(BossCard.card);   // the card's core number shows the life left
       const base = Grid.hexCenter(this.q, this.r).setY(THICK);
       Tweens.run(520, t => {
         const a = (1 - t) * 0.09;
@@ -4887,7 +5152,8 @@ const Boss = (() => {
 
 // Player pawns: one per player in the match — a smaller mini base with a pawn figure in the player's colour
 // (facing mark in the complementary colour, like the Willpower token). Placed on hex centres; a pawn always faces the boss.
-// Drag & drop: in the seat view only your own pawn, in the free camera any pawn. Valid hex = on a placed board tile,
+// Drag & drop deploys a waiting pawn (seat view: your own; free camera: any pawn this computer plays). Once on the board a
+// pawn never drags: only Movement moves it. Valid hex = on a placed board tile,
 // not the boss's hex, not another pawn's hex.
 function pawnFigure(rf, y0, color) {               // chess-pawn-like figure: flared foot, waist, collar, ball head
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.12, emissive: color, emissiveIntensity: 0.08 });
@@ -4935,12 +5201,19 @@ const Pawns = {
   onBoard(pw) {
     if (pw.group.parent === boardInner) return;
     pw.pos.copy(toBoard(pw.pos.clone())); pw.yaw -= boardRoot.rotation.y;
-    boardInner.attach(pw.group);
+    boardInner.attach(pw.group); this.upright(pw);
+  },
+  // attach() can express a turn as "flip 180° on X and Z + a turn on Y"; step() eases only Y, which would leave the
+  // pawn upside down inside its hex (the radial-streak bug seen online, where each guest's board is turned).
+  // Keep it a pure turn about Y.
+  upright(pw) {
+    const e = new THREE.Euler().setFromQuaternion(pw.group.quaternion, 'YXZ');
+    pw.group.rotation.set(0, e.y, 0);
   },
   onTable(pw) {
     if (pw.group.parent === scene) return;
     if (pw.group.parent === boardInner) { pw.pos.copy(W(pw.pos.clone())); pw.yaw += boardRoot.rotation.y; }
-    scene.attach(pw.group);
+    scene.attach(pw.group); this.upright(pw);
   },
   taken(q, r, except) {
     return (q === Boss.q && r === Boss.r) || Crystals.has(q, r) || this.list.some(o => o !== except && o.group.parent && o.q === q && o.r === r && o.placed);
@@ -5001,7 +5274,8 @@ const Pawns = {
     if (Match.resolving) return null;              // pawns move only through the Movement step while a turn resolves
     raycaster.setFromCamera(mouse, camera);
     const me = Match.me;
-    const list = this.list.filter(pw => !ownOnly || pw.player === me);
+    // only a pawn still waiting to be deployed can be dragged; once on the board only Movement moves it
+    const list = this.list.filter(pw => !pw.placed && Net.mine(pw.player) && (!ownOnly || pw.player === me));
     let best = null, bd = Infinity;
     list.forEach(pw => { const h = raycaster.intersectObject(pw.group, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = pw; } });
     return best;
@@ -5350,11 +5624,9 @@ const BossPlan = (() => {
       zone.add(m, e);
     });
   }
-  // The boss looks at its target: at turn start, and whenever a pawn's move makes the card's Target rule pick someone
-  // else — the reticle jumps to the new target first (ring + tick), then the boss turns (RETURN_DELAY later). A tie left
-  // → it keeps facing a candidate it already faces, else the first one. Before anything reads the facing for real
-  // (a player attack's armor side, the boss's own turn) `settle()` finishes / starts that turn, so every computer in an
-  // online game has the same facing at the same moment.
+  // The eye shows who the card's Target rule picks right now (it moves as pawns move), but the boss itself turns to its
+  // target only during its own turn (Match.bossTarget) — 2026-12-06, TASKS.md P0: between turns its facing (and so which
+  // armor side a player hits) stays put. `settle()` still waits out a turn in progress.
   const TURN_DELAY = 450;
   let turning = null, targetKey = '', retargetAt = 0;
   function refresh(now = performance.now()) {
@@ -5369,7 +5641,7 @@ const BossPlan = (() => {
       targetKey = key; retargetAt = now;
     }
   }
-  const canTurn = () => Match.started && !!plan && !(Match.acting && Match.acting.boss);
+  const canTurn = () => false;   // the boss turns to its target only during its own turn (Match.bossTarget), never between turns
   function wantFacing() {
     if (!plan || !plan.targets.length) return null;
     if (plan.targets.some(o => Boss.facingToward(o.q, o.r) === Boss.facing)) return null;
@@ -5663,24 +5935,39 @@ const Move = {
   run(p, budget) {
     return new Promise(res => {
       const pw = p.pawn;
+      // the whole committed amount must be spent (TASKS.md P1), one step at a time in any direction — forward, back,
+      // round in a loop (user, 2026-12-06). Every hex within the steps left lights up; clicking one walks there (shortest
+      // way) and uses that many steps. Confirm only once every step is used. Boxed in at the start → no move.
+      this.st = { p, pw, budget, used: 0, start: [pw.q, pw.r], res, walking: false, hover: null };
+      this.refresh();
+      if (!this.dest.size) {
+        this.st = null;
+        Fx.float(Pawns.top(pw), 'Boxed in: no move', 'miss', 1600); Sound.error();
+        setStatus(`${p.deckName} has nowhere to step, so they can't move this turn`);
+        setTimeout(res, 1300); return;
+      }
       if (!(Play.active && Play.seat === p.index) && Net.canSit(p.index)) Play.enter(p.index);   // the mover's seat… (online: only on the mover's computer)
-      this.st = { p, pw, budget, start: [pw.q, pw.r], res, walking: false, hover: null };
-      this.reach = this.compute();
       const box = new THREE.Box3();                                         // …looking down on the reachable area and the boss
       [...this.reach.keys(), Grid.key(Boss.q, Boss.r)].forEach(k => { const c = Grid.hexCenter(...k.split(',').map(Number)); box.expandByPoint(c.clone().addScalar(1.6 * R)); box.expandByPoint(c.addScalar(-1.6 * R)); });
       Bird.enter('board', null, box);
       this.build();
       $('moveUI').classList.add('show');
       this.info();
-      if (Net.mine(p)) setGoal(`${p.deckName} can move up to ${budget} hex${budget === 1 ? '' : 'es'}: click a lit hex, then Confirm`); else setStatus(`${p.deckName} is moving (up to ${budget} hex${budget === 1 ? '' : 'es'})`);
+      if (Net.mine(p)) setGoal(`${p.deckName} must walk ${budget === 1 ? '1 step' : `all ${budget} steps (forward or back)`}: click lit hexes, then Confirm`); else setStatus(`${p.deckName} is moving (exactly ${budget} hex${budget === 1 ? '' : 'es'})`);
       invalidate();
     });
   },
   passable(q, r) { return Board.occ.has(Grid.key(q, r)) && !Pawns.taken(q, r, this.st.pw); },
-  compute() {                                    // BFS from the start hex: key → steps
-    const [q0, r0] = this.st.start, m = new Map([[Grid.key(q0, r0), 0]]), queue = [[q0, r0, 0]];
+  // reach = BFS from where the pawn stands now, up to the steps left (key → steps); dest = the lit hexes (not its own)
+  refresh() {
+    const s = this.st; this.reach = this.compute();
+    const here = Grid.key(s.pw.q, s.pw.r);
+    this.dest = new Set([...this.reach.keys()].filter(k => k !== here));
+  },
+  compute() {
+    const pw = this.st.pw, left = this.st.budget - this.st.used, m = new Map([[Grid.key(pw.q, pw.r), 0]]), queue = [[pw.q, pw.r, 0]];
     while (queue.length) {
-      const [q, r, d] = queue.shift(); if (d >= this.st.budget) continue;
+      const [q, r, d] = queue.shift(); if (d >= left) continue;
       for (const [dq, dr] of HEX_DIRS) {
         const nq = q + dq, nr = r + dr, k = Grid.key(nq, nr);
         if (m.has(k) || !this.passable(nq, nr)) continue;
@@ -5707,19 +5994,25 @@ const Move = {
   },
   build() {
     this.clearMarks();
+    if (!this.dest) return;
     this.group = new THREE.Group(); boardInner.add(this.group);
     // light fill + outline (the boss side of the board is purple, like Player 1 — white reads on every colour)
-    this.fillMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false });
-    this.hotMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false });
-    this.edgeMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false });
+    // (2026-12-06: brighter — a saturated mint fill, a white rim and a second mint rim just inside it)
+    this.fillMat = new THREE.MeshBasicMaterial({ color: '#2fe6b4', transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false });
+    this.nearMat = new THREE.MeshBasicMaterial({ color: '#2fe6b4', transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
+    this.hotMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+    this.edgeMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1, depthWrite: false, toneMapped: false });
+    this.innerMat = new THREE.LineBasicMaterial({ color: '#1fb88e', transparent: true, opacity: 1, depthWrite: false, toneMapped: false });
     this.arrowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.55, depthWrite: false });
     this.arrowOn = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1, depthWrite: false, toneMapped: false });
     this.cells = new Map();
-    this.reach.forEach((d, k) => {
-      const [q, r] = k.split(',').map(Number);
-      const m = new THREE.Mesh(MOVE_HEX, this.fillMat); m.position.copy(Grid.hexCenter(q, r)).setY(THICK + 0.012); m.renderOrder = 3;
+    this.dest.forEach(k => {
+      const [q, r] = k.split(',').map(Number), near = this.reach.get(k) === 1;   // one step away: a little stronger
+      const m = new THREE.Mesh(MOVE_HEX, near ? this.nearMat : this.fillMat); m.position.copy(Grid.hexCenter(q, r)).setY(THICK + 0.012); m.renderOrder = 3;
+      m.userData.base = m.material;
       const e = new THREE.LineLoop(MOVE_EDGE, this.edgeMat); e.position.copy(m.position).setY(THICK + 0.014); e.renderOrder = 3;
-      this.group.add(m, e); this.cells.set(k, m);
+      const i = new THREE.LineLoop(MOVE_EDGE, this.innerMat); i.position.copy(e.position); i.scale.setScalar(0.88); i.renderOrder = 3;
+      this.group.add(m, e, i); this.cells.set(k, m);
     });
     this.arrows = Array.from({ length: 6 }, (_, i) => {
       const a = new THREE.Mesh(MOVE_ARROW, this.arrowMat); a.renderOrder = 4; a.userData.yaw = snapYaw(i * Math.PI / 3 + Math.PI / 6);
@@ -5740,15 +6033,16 @@ const Move = {
   clearMarks() {
     if (!this.group) return;
     this.group.removeFromParent();
-    [this.fillMat, this.hotMat, this.edgeMat, this.arrowMat, this.arrowOn].forEach(m => m && m.dispose());
+    [this.fillMat, this.nearMat, this.hotMat, this.edgeMat, this.innerMat, this.arrowMat, this.arrowOn].forEach(m => m && m.dispose());
     this.group = null;
   },
-  used() { const pw = this.st.pw; return this.reach.get(Grid.key(pw.q, pw.r)) ?? 0; },
+  used() { return this.st.used; },
   info() {
     const s = this.st, used = this.used();
     const mine = Net.mine(s.p);
-    $('moveInfo').innerHTML = `${esc(s.p.deckName)} · Movement <b>${used}/${s.budget}</b><br><span style="color:#a99ec6">${mine ? 'click a lit hex to move · click around the pawn to turn' : `${esc(s.p.area.player.name)} is moving…`}</span>`;
+    $('moveInfo').innerHTML = `${esc(s.p.deckName)} · Steps <b>${used}/${s.budget}</b><br><span style="color:#a99ec6">${mine ? (used < s.budget ? `${s.budget - used} step${s.budget - used === 1 ? '' : 's'} left · forward or back · click a lit hex` : 'all steps used · click around the pawn to turn, then Confirm') : `${esc(s.p.area.player.name)} is moving…`}</span>`;
     $('moveConfirm').style.display = mine ? '' : 'none';
+    $('moveConfirm').disabled = used !== s.budget;              // the full amount first
   },
   // what's under the pointer: { face: yaw } on the pawn's own hex, { hex: [q, r] } on a reachable one
   target() {
@@ -5759,7 +6053,7 @@ const Move = {
       const c = Grid.hexCenter(q, r);
       return { face: snapYaw(Math.atan2(-(hitP.x - c.x), -(hitP.z - c.z))) };
     }
-    return this.reach.has(Grid.key(q, r)) ? { hex: [q, r] } : null;
+    return this.dest.has(Grid.key(q, r)) ? { hex: [q, r] } : null;
   },
   hover() {
     if (!this.st) return;
@@ -5767,7 +6061,7 @@ const Move = {
     const k = t ? (t.hex ? Grid.key(...t.hex) : 'f' + t.face.toFixed(2)) : null;
     if (k !== this.st.hover) {
       this.st.hover = k;
-      this.cells.forEach((m, key) => { m.material = key === k ? this.hotMat : this.fillMat; });
+      this.cells.forEach((m, key) => { m.material = key === k ? this.hotMat : m.userData.base; });
       this.arrows.forEach(a => { a.scale.setScalar(t && t.face != null && sameYaw(a.userData.yaw, t.face) ? 1.35 : 1); });
       if (t) Sound.tick(t.hex ? 1.15 : 1.35, 0.05);
       invalidate();
@@ -5783,7 +6077,7 @@ const Move = {
   async act(t) {
     const s = this.st; if (!s || s.walking) return;
     const pw = s.pw;
-    if (t.hex && !this.reach.has(Grid.key(...t.hex))) return;
+    if (t.hex && !this.dest.has(Grid.key(...t.hex))) return;
     if (t.face != null) { pw.yaw = t.face; Sound.tick(1.4, 0.06); this.placeArrows(); invalidate(); return; }
     const steps = this.path([pw.q, pw.r], t.hex); if (!steps.length) return;
     s.walking = true; this.placeArrows(); pw.busy = true;
@@ -5792,18 +6086,20 @@ const Move = {
       const a = pw.pos.clone(), b = Grid.hexCenter(q, r).setY(THICK);
       Pawns.faceHex(pw, q, r);
       await Tweens.run(260, k => { const e = easeInOut(k); pw.pos.lerpVectors(a, b, e); pw.off.set(0, Math.sin(Math.PI * k) * 0.28, 0); });
-      pw.q = q; pw.r = r; pw.off.set(0, 0, 0); Sound.thud(0.35);
+      pw.q = q; pw.r = r; pw.off.set(0, 0, 0); s.used++; Sound.thud(0.35);
     }
     if (this.st !== s) return;
     pw.busy = false; s.walking = false;
+    this.refresh(); this.build();                   // light what the steps left can reach from here
     this.placeArrows(); this.info(); s.hover = null; this.hover();
     renderer.shadowMap.needsUpdate = true;
   },
   confirm() {
     const s = this.st; if (!s || s.walking) return;
+    if (this.used() !== s.budget) { if (Net.mine(s.p)) { Sound.error(); setGoal(`${s.p.deckName} must walk all ${s.budget} steps — ${s.budget - this.used()} left, click a lit hex`); } return; }
     this.finish();
     Sound.thud(0.6);
-    setStatus(`${s.p.deckName} moved ${this.lastUsed} hex${this.lastUsed === 1 ? '' : 'es'} and turned to face their chosen direction`);
+    setStatus(`${s.p.deckName} walked ${this.lastUsed} step${this.lastUsed === 1 ? '' : 's'} and turned to face their chosen direction`);
     if (Bird.on) Bird.exit(); else if (Net.canSit(s.p.index)) Play.enter(s.p.index);              // back to their seat
     s.res();
   },
@@ -5820,6 +6116,34 @@ $('moveConfirm').addEventListener('click', () => Move.confirm());
 
 // Attack target choice: when more than one thing is in reach (the boss, crystals), the board is framed from above and
 // each target hex lights up (boss crimson, crystals blue). Click one → the attack goes there.
+// A question one player answers mid-turn (revival reroll, spending sleeve tokens…): a panel at the bottom centre with a
+// button per option. Only the player's own computer gets the buttons; everyone else sees who is choosing. The answer
+// is a player move (NET_MOVES 'Ask.choose'), so every computer goes on with the same choice.
+const Ask = {
+  st: null,
+  run(p, title, text, options) {                   // options: [{ id, label, alt? }] → resolves with the chosen id
+    return new Promise(res => {
+      this.st = { p, options, res };
+      const el = $('askUI'), mine = Net.mine(p);
+      el.innerHTML = `<b class="t">${esc(title)}</b><div>${esc(text)}</div>` + (mine
+        ? `<div class="row">${options.map(o => `<button data-id="${esc(o.id)}"${o.alt ? ' class="alt"' : ''}>${esc(o.label)}</button>`).join('')}</div>`
+        : `<div class="wait">Waiting for ${esc(p.area.player.name)} (${esc(p.deckName)}) to choose…</div>`);
+      el.querySelectorAll('button').forEach(b => b.onclick = () => Ask.choose(b.dataset.id));
+      el.classList.add('show');
+      if (mine) { setGoal(`${p.area.player.name} (${p.deckName}): ${title} — choose below`); Sound.tick(1.2, 0.08); }
+      else setStatus(`${p.deckName} is choosing: ${title}`);
+      invalidate();
+    });
+  },
+  // the player's answer — a player move (sent to everyone online)
+  choose(id) {
+    const s = this.st; if (!s || !s.options.some(o => o.id === id)) return;
+    this.st = null; $('askUI').classList.remove('show'); Chat.unpin();
+    s.res(id);
+  },
+  cancel() { this.st = null; $('askUI').classList.remove('show'); },
+};
+
 const Aim = {
   st: null, press: null, group: null,
   run(p, targets, dmg, reach) {
@@ -5882,7 +6206,8 @@ const Aim = {
 /* ================================================================== */
 const D20_R = 0.6;                                  // circumradius (world); a card is ~2.6 wide
 const D20_IN = D20_R * 0.7558;                      // inradius: centre height when resting on a face
-const D20_X = -MAT_W / 2 - 0.1;                     // mat-local: just left of the Awaken space
+const LIFE_K = 1.4;                                  // the life die is drawn 1.4× (TASKS.md P1: easier to read)
+const D20_X = -MAT_W / 2 - 0.1 - D20_R * (LIFE_K - 1);   // mat-local: just left of the Awaken space
 const D20 = (() => {
   // 20 flat triangles; face labels 1–20 with opposite faces summing to 21 (like a real d20)
   const geo = new THREE.IcosahedronGeometry(D20_R, 0).toNonIndexed();
@@ -5938,7 +6263,7 @@ const Dice = {
       const edgeMat = new THREE.LineBasicMaterial({ color: p.area.player.color });
       mesh.add(new THREE.LineSegments(D20.edges, edgeMat));
       mesh.castShadow = true; mesh.receiveShadow = true;
-      mesh.position.set(D20_X, D20_IN, DZ_CARD_Z);
+      mesh.scale.setScalar(LIFE_K); mesh.position.set(D20_X, D20_IN * LIFE_K, DZ_CARD_Z);
       const shown = this.face(p.life);
       mesh.quaternion.copy(D20.rest(shown));
       p.area.group.add(mesh);
@@ -5950,7 +6275,7 @@ const Dice = {
   face: life => THREE.MathUtils.clamp(Math.round(life), 1, 20),   // a d20 has no 0: 0 shows 1, tinted red
   // called every frame: a die whose player's life changed rolls to the new value
   sync() {
-    this.list.forEach(d => { if (!d.rolling && d.life !== d.p.life) this.roll(d); });
+    this.list.forEach(d => { if (!d.rolling && !d.p.dead && d.life !== d.p.life) this.roll(d); });   // a dead player's die is broken
   },
   async roll(d) {
     d.rolling = true; d.life = d.p.life;
@@ -5960,11 +6285,11 @@ const Dice = {
     Sound.pickup();
     await Tweens.run(620, t => {
       // up and tumbling, then down onto the new face
-      m.position.y = D20_IN + Math.sin(Math.PI * t) * 1.1;
+      m.position.y = D20_IN * LIFE_K + Math.sin(Math.PI * t) * 1.1;
       if (t < 0.5) q.slerpQuaternions(from, mid, t * 2); else q.slerpQuaternions(mid, to, easeInOut((t - 0.5) * 2));
       m.quaternion.copy(q);
     });
-    m.position.y = D20_IN; m.quaternion.copy(to); d.shown = n;
+    m.position.y = D20_IN * LIFE_K; m.quaternion.copy(to); d.shown = n;
     d.mat.emissiveIntensity = d.life <= 0 ? 0.35 : 0;
     Sound.thud(0.5); renderer.shadowMap.needsUpdate = true; invalidate();
     d.rolling = false;
@@ -6022,7 +6347,7 @@ async function paintBossCard(card) {
   g.beginPath(); g.arc(cx, cy - L * 0.62 - 15, 15, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
   // core (health) bottom right
   g.fillStyle = '#000'; g.textAlign = 'right'; g.font = `700 170px ${FF}`;
-  g.fillText(String(B.core), W - 210, 1150);
+  g.fillText(String(B.life ?? B.core), W - 210, 1150);   // current life (the core number counts down)
   if (core) g.drawImage(core, W - 250, 1150 - 125, 250, 250);
   g.restore();
   tex.needsUpdate = true; invalidate();
@@ -6030,8 +6355,13 @@ async function paintBossCard(card) {
 // The boss's armor card, always in view, anchored under the turn summary (its face canvas, repainted as armor
 // breaks); it follows the summary as that opens and closes; hovering it shows it bigger
 const BossArmorUI = (() => {
-  const el = document.createElement('div'); el.id = 'bossArmor'; el.hidden = true; el.title = 'Boss armor card';
+  const el = document.createElement('div'); el.id = 'bossArmor'; el.hidden = true;
+  el.innerHTML = `<button type="button" class="bcToggle" title="Show / hide the boss's cards">Boss ▾</button>
+    <div class="bcCard inv" title="Boss armor card"></div><div class="bcCard" title="Boss AI card: its next move" hidden></div>`;
   document.body.appendChild(el);
+  const [armorBox, aiBox] = el.querySelectorAll('.bcCard'), tog = el.querySelector('.bcToggle');
+  tog.onclick = () => { const c = el.classList.toggle('closed'); tog.textContent = c ? 'Boss ▸' : 'Boss ▾'; Sound.tick(1.2, 0.04); };
+  let aiKey = '';
   ['pointerdown', 'wheel'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
   const panel = document.getElementById('turnPanel');
   const follow = () => {
@@ -6042,7 +6372,21 @@ const BossArmorUI = (() => {
   new ResizeObserver(follow).observe(panel);
   new MutationObserver(follow).observe(panel, { attributes: true, attributeFilter: ['class', 'style'] });
   addEventListener('resize', follow);
-  return { show(cvs) { el.replaceChildren(...(cvs ? [cvs] : [])); el.hidden = !cvs; follow(); } };
+  return {
+    show(cvs) { armorBox.replaceChildren(...(cvs ? [cvs] : [])); el.hidden = !cvs; if (!cvs) { aiBox.replaceChildren(); aiBox.hidden = true; aiKey = ''; } follow(); },
+    // every frame (cheap): the AI card to show — the revealed one while the boss acts, else the back of the deck's top card
+    syncAI() {
+      if (el.hidden) return;
+      const A = BossCard.ai, bossTurn = !!(Match.acting && Match.acting.boss), shown = A.shown.at(-1), top = A.deck.at(-1);
+      const c = bossTurn && shown ? shown : top, face = c && c === shown;
+      const key = c ? (face ? 'f' : 'b') + c.data.id + ':' + A.deck.length : '';
+      if (key === aiKey) return; aiKey = key;
+      const cvs = c ? (face ? c.faceTex?.image : c.backTex?.image) : null;
+      aiBox.replaceChildren(...(cvs ? [cvs] : [])); aiBox.hidden = !cvs;
+      aiBox.classList.toggle('inv', !!face);                       // the printed front is white; the back is dark
+      aiBox.title = face ? `Boss AI card ${c.data.id}: playing now` : 'Boss AI card: its next move';
+    },
+  };
 })();
 class BossCard3D extends Card3D {
   ensureFace() {
@@ -6438,6 +6782,7 @@ const NET_MOVES = {
   'Move.act':     [Move, 'act', () => Move.st?.p.index, true],
   'Move.confirm': [Move, 'confirm', () => Move.st?.p.index, true],
   'Aim.choose':   [Aim, 'choose', () => Aim.st?.p.index, true],
+  'Ask.choose':   [Ask, 'choose', () => Ask.st?.p.index, true],
 };
 const Net = {
   on: false, host: false, peer: null, hostConn: null, code: '', seat: 0,
@@ -6491,7 +6836,7 @@ const Net = {
       if (!Match.started || Match.netMatch !== this.match) return;                 // still starting the match
       if (M[3]) {                                                                  // a Movement / Aim choice
         if (!Match.resolving || Match.turn !== a.turn) { this.queue.shift(); continue; }
-        const st = a.n === 'Aim.choose' ? Aim.st : Move.st;
+        const st = a.n === 'Aim.choose' ? Aim.st : a.n === 'Ask.choose' ? Ask.st : Move.st;
         if (!st || st.walking || st.p.index !== a.seat) return;                    // not at that step yet
       } else {
         if (Match.resolving || Match.drawing) return;                              // still resolving / dealing
@@ -6536,6 +6881,7 @@ const Net = {
         if (free == null) { conn.send({ t: 'note', text: 'This room is full (4 players).' }); setTimeout(() => conn.close(), 500); return; }
         this.lobby.push({ seat: free, id: conn.peer, conn });
         conn.send({ t: 'welcome', seat: free, code: this.code, playing: Match.netMatch === this.match && this.match > 0 });
+        conn.send({ t: 'scene', scene: Scene.state });   // a new player sees the room's scene right away
         this.sendLobby();
         setStatus(`${PLAYERS[free].name} joined`);
         if (Match.netMatch === this.match && this.match > 0) this.resyncSoon();
@@ -6559,8 +6905,19 @@ const Net = {
     setStatus(`${PLAYERS[l.seat].name} left — you can play their seat from here now`); Sound.error();
   },
   sendLobby() { this.broadcast({ t: 'lobby', seats: this.lobby.map(l => l.seat) }); },
+  // the scene is shared: any player's change (Scene tool) goes to everyone — guest → host → the others. Sliders send
+  // many changes: only the last one in 250 ms goes out.
+  sceneChanged() {
+    if (!this.on) return;
+    clearTimeout(this.sceneT);
+    this.sceneT = setTimeout(() => {
+      const msg = { t: 'scene', scene: Scene.state };
+      if (this.host) this.broadcast(msg); else this.hostConn?.open && this.hostConn.send(msg);
+    }, 250);
+  },
   onHostData(conn, d) {
     if (d.t === 'move') this.relay(d.a, conn.peer);
+    else if (d.t === 'scene') { Scene.setState(d.scene, true); this.lobby.forEach(l => l.conn && l.conn !== conn && l.conn.open && l.conn.send(d)); invalidate(); }
     else if (d.t === 'sync') { const l = this.lobby.find(x => x.conn === conn); if (l) { this.theirs[d.turn] ||= {}; this.theirs[d.turn][l.seat] = d.h; this.compare(d.turn); } }
   },
   // host: send the running match (snapshot) to everyone once no turn is resolving — a late joiner takes their seat in it
@@ -6568,7 +6925,7 @@ const Net = {
     clearTimeout(this.resyncT);
     const go = () => {
       if (!this.host || !this.on) return;
-      if (Match.resolving || Match.drawing || Move.st || Aim.st) { this.resyncT = setTimeout(go, 400); return; }
+      if (Match.resolving || Match.drawing || Move.st || Aim.st || Ask.st) { this.resyncT = setTimeout(go, 400); return; }
       const need = Math.max(...this.lobby.map(l => l.seat)) + 1;
       if (need > Seats.count) { Seats.count = Math.min(4, need); }
       const m = { t: 'start', match: this.match + 1, seed: Match.seed, count: Seats.count, tiles: Board.layout(), chars: Match.characters, scene: Scene.state, snap: Match.snapshot() };
@@ -6598,10 +6955,11 @@ const Net = {
     document.querySelectorAll('#playersSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === m.count));
     applyLayout(m.tiles, 'Online match');
     if (m.chars) Match.characters = m.chars;
-    if (!this.host && m.scene) Scene.setState(m.scene);
+    if (!this.host && m.scene) Scene.setState(m.scene, true);
     if (!await Match.start(m.seed, { snap: m.snap }) || this.match !== m.match) return;
     Match.netMatch = m.match;
     Play.enter(Play.seat);
+    if (!this.host && this.seat < m.count) AwakenIntro.show();          // a guest sees their character's Awaken card once
     setStatus(`Online match started — you are ${PLAYERS[this.seat].name}` + (this.seat >= m.count ? ' (watching — no seat this match)' : ''));
     this.render(); this.pump();
   },
@@ -6642,6 +7000,7 @@ const Net = {
     else if (d.t === 'lobby') { this.lobby = d.seats.map(s => ({ seat: s, id: s === 0 ? 'host' : s === this.seat ? 'me' : 'p' + s })); this.render(); }
     else if (d.t === 'start') this.applyStart(d);
     else if (d.t === 'move') this.enqueue(d.a);
+    else if (d.t === 'scene') { Scene.setState(d.scene, true); invalidate(); }
     else if (d.t === 'note') setStatus(d.text);
     else if (d.t === 'desync') { setStatus(`⚠ ${d.text}`); Sound.error(); }
   },
@@ -6652,6 +7011,7 @@ const Net = {
     Match.netMatch = null;
     if (was) setStatus('You left the online game — back to playing on this computer');
     this.render();
+    if (!Match.started && !Start.on) Start.show();     // a join that failed (or a room left before any match): back to the start screen
   },
   // --- sync check: at the start of every turn each computer sends a fingerprint of the match to the host
   hash() {
@@ -6700,6 +7060,7 @@ const Net = {
   },
 };
 Net.install();
+Scene.onChange = () => Net.sceneChanged();
 $('hostBtn').onclick = () => Net.hostGame();
 $('joinBtn').onclick = () => { const c = prompt('Room code (or the invite link):'); if (c) Net.join(c); };
 setInterval(() => Net.on && Net.pump(), 120);           // also when this tab is in the background
@@ -6751,6 +7112,55 @@ const Campaign = {
   },
 };
 
+/* ================================================================== */
+/*  Awaken intro — shown once you've picked your character: the card,  */
+/*  how Awaken works, then the card flies into your Awaken space       */
+/* ================================================================== */
+const AwakenIntro = (() => {
+  let shown = '';
+  const el = document.createElement('div'); el.id = 'awIntro'; el.hidden = true; document.body.appendChild(el);
+  ['pointerdown', 'wheel', 'keydown'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
+  const until = async (f, ms) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 100)); } return true; };
+  return {
+    // wait for the match and the viewer's Awaken card, then present it (once per character per page visit)
+    async show() {
+      if (!await until(() => Match.started && Match.me && Match.me.awake && Match.me.awake.faceTex, 10000)) return;
+      const p = Match.me, c = p.awake, d = c.data;
+      if (shown === d.name) return; shown = d.name;
+      await new Promise(r => setTimeout(r, 400));              // let the face finish painting
+      const src = c.faceTex.image, cv = makeCanvas(src.width, src.height); cv.getContext('2d').drawImage(src, 0, 0);
+      const num = v => (v === '' || v == null ? '–' : esc(String(v)));
+      el.innerHTML = `<div class="awTxt"><small>Your character</small><h2>${esc(d.name)}</h2>
+        <p>This is your <b>Awaken</b> card. It lies face up in the Awaken space under your Willpower board and never leaves it.</p>
+        <ul><li>Every round you may use <b>one</b> of its attributes for <b>free</b> — Attack ${num(d.attack)}, Defense ${num(d.defense)}, Movement ${num(d.movement)}${/^\s*spell:/.test(d.logic || '') ? ' or its Spell' : ''}. Click the card on your mat to pick it.</li>
+        ${/^\s*passive:/.test(d.logic || '') ? '<li>Its text works <b>all the time</b> while it is your Awaken character.</li>' : ''}
+        <li>The free pick joins your Willpower cards used for the same thing${/^\s*spell:/.test(d.logic || '') ? '; its Spell resolves before them' : ''}.</li>
+        <li>Tick <i>Remember my choice</i> to keep the same pick every round.</li>
+        <li>Its <b>Movement</b> sets the turn order: lowest acts first.</li>
+        <li>It stays put when you die — it is never shuffled into your deck.</li></ul>
+        <button>Place it on my mat</button></div>`;
+      el.prepend(cv);
+      el.hidden = false; requestAnimationFrame(() => el.classList.add('show'));
+      Sound.tick(1.2, 0.05);
+      await new Promise(r => el.querySelector('button').onclick = r);
+      Sound.tick(1.3, 0.05);
+      // fly to where the 3D card sits on screen
+      el.classList.add('fly');
+      const box = cv.getBoundingClientRect();
+      const v = new THREE.Vector3(); c.group.getWorldPosition(v); v.project(camera);
+      // toward the card on the mat; if the mat is below the view, toward the screen edge above it
+      const tx = Math.min(innerWidth - 40, Math.max(40, (v.x + 1) / 2 * innerWidth)), ty = Math.min(innerHeight + 60, Math.max(-60, (1 - v.y) / 2 * innerHeight));
+      cv.style.transform = `translate(${tx - (box.left + box.width / 2)}px, ${ty - (box.top + box.height / 2)}px) scale(0.12)`;
+      cv.style.opacity = '0.15';
+      await new Promise(r => setTimeout(r, 760));
+      el.classList.remove('show', 'fly'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 350);
+      setStatus(`${d.name} is on your Awaken space — click it each round to pick its free attribute`);
+      invalidate();
+    },
+    get on() { return !el.hidden; },
+  };
+})();
+
 const Start = (() => {
   const el = document.createElement('div'); el.id = 'start';
   el.innerHTML = `<div class="stBox">
@@ -6758,7 +7168,8 @@ const Start = (() => {
       <h1>Triumph</h1><p class="stSub">A cooperative battle against the boss</p>
       <button class="stBig" data-a="new">New campaign</button>
       <button class="stBig ghost" data-a="load">Load campaign</button>
-      <button class="ghost stSkip" data-a="quick" title="Start playing now with the default setup">Skip</button>
+      <button class="stBig ghost" data-a="join">Join a match</button>
+      <div class="stJoin" hidden><input placeholder="Room code or invite link" aria-label="Room code or invite link"><button data-a="joinGo">Join</button></div>
       <button class="ghost stSkip" data-a="resume" hidden>Back to the game</button>
       <p class="stWarn" hidden></p>
       <input type="file" accept=".json,application/json" hidden>
@@ -6768,7 +7179,7 @@ const Start = (() => {
       <p class="stWarn" hidden></p>
       <div class="stSteps"></div>
       <div class="stPage"></div>
-      <div class="stNav"><button class="ghost" data-a="back">Back</button><button class="ghost" data-a="skip" title="Start now with these choices">Skip</button><button data-a="next">Next</button></div>
+      <div class="stNav"><button class="ghost" data-a="back">Back</button><button data-a="next">Next</button></div>
     </div></div>`;
   document.body.appendChild(el);
   ['pointerdown', 'wheel', 'keydown'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
@@ -6780,7 +7191,6 @@ const Start = (() => {
     $q('.stSteps').innerHTML = STEPS.map((t, i) => `<span class="${i === W.step ? 'on' : i < W.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('');
     const P = $q('.stPage'), next = $q('[data-a=next]');
     next.textContent = W.step === STEPS.length - 1 ? 'Start campaign' : 'Next';
-    $q('[data-a=skip]').hidden = W.step === 0 || W.step === STEPS.length - 1;   // not on the players step (user's call) nor the last
     if (W.step === 0) {
       P.innerHTML = `<h2>How many players?</h2><p>Everyone plays together against the boss. Seats nobody takes are played from this computer.</p>
         <div class="stSeg">${[2, 3, 4].map(n => `<button data-n="${n}" class="${n === W.players ? 'on' : ''}">${n}</button>`).join('')}</div>`;
@@ -6822,12 +7232,15 @@ const Start = (() => {
   const err = t => { const e = $q('.stErr'); e.textContent = t; e.hidden = !t; };
   const hide = () => { el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 350); };
   $q('[data-a=new]').onclick = () => { Sound.tick(1.3, 0.05); wizard(); };
-  // Skip (first screen): straight into a campaign with the default setup
-  $q('[data-a=quick]').onclick = () => {
-    Sound.tick(1.3, 0.05);
-    const names = STARTERS.slice();
-    hide(); Campaign.create({ players: Seats.count, characters: Array.from({ length: 4 }, (_, i) => names[i % names.length]) });
+  // (Skip was removed 2026-12-07, TASKS.md P2: no shortcut past the wizard.) Join a match: a room code or invite link
+  $q('[data-a=join]').onclick = () => { Sound.tick(1.2, 0.05); const j = $q('.stJoin'); j.hidden = !j.hidden; if (!j.hidden) j.querySelector('input').focus(); };
+  const joinGo = () => {
+    const v = $q('.stJoin input').value.trim(); if (!v) { Sound.error(); return; }
+    if (Net.on) { err('You are already in an online room — leave it first (Prepare game → Online)'); Sound.error(); return; }
+    Sound.tick(1.3, 0.05); hide(); document.body.classList.add('guest'); Net.join(v);
   };
+  $q('[data-a=joinGo]').onclick = joinGo;
+  $q('.stJoin input').addEventListener('keydown', e => { if (e.key === 'Enter') joinGo(); });
   $q('[data-a=resume]').onclick = () => { Sound.tick(1.1, 0.05); hide(); };
   // a match is running: starting another one ends it
   const warn = () => {
@@ -6846,12 +7259,10 @@ const Start = (() => {
     if (W.step < STEPS.length - 1) { W.step++; page(); Sound.tick(1.2, 0.04); return; }
     go();
   };
-  // Skip: start right away with what's chosen so far (defaults for the rest; no online room is opened)
-  $q('[data-a=skip]').onclick = () => { Sound.tick(1.3, 0.05); go(); };
   const go = () => {
     const names = chars.map(c => c.name), mine = Math.max(0, names.indexOf(W.char));
     const characters = Array.from({ length: 4 }, (_, i) => names[(mine + i) % names.length]);   // seat 1 = you; the others alternate
-    hide(); Campaign.create({ players: W.players, characters });
+    hide(); Campaign.create({ players: W.players, characters }); AwakenIntro.show();
   };
   return {
     show() { el.hidden = false; el.classList.remove('out'); $q('.stHome').hidden = false; $q('.stWiz').hidden = true; err(''); warn(); },
@@ -6883,7 +7294,7 @@ const Start = (() => {
 })();
 
 // Exposed for console tinkering / future game code
-window.Triumph = { RotStones, BoardTurn, BossArmorUI, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Fx, BOSS, Dice, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
+window.Triumph = { RotStones, BoardTurn, BossArmorUI, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Ask, Fx, BOSS, Dice, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
 </script>
 </body>
 </html>

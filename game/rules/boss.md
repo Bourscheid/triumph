@@ -8,14 +8,14 @@ The boss stands on one hex and faces one of the six hexes around it. Those six h
 
 ## Armor and core
 
-The armor card shows an armor value for each side and the boss's **core** (its life). See *Attack* for what happens when you hit it. More than one side can be broken at once; all of them come back after a core hit.
+The armor card shows an armor value for each side and the boss's **core**: its life left, counting down as it takes damage. A broken side lights its hex on the board **green**: attack from there to hit the core. See *Attack* for what happens when you hit it. More than one side can be broken at once; all of them come back after a core hit.
 
 ## The AI deck
 
 The AI deck lies face down, and the back of its top card tells you the boss's next move: who it will target, which sides it attacks and how far. You can also read:
 
 - the **red hexes**: where it would attack from where it stands now;
-- the **eye** over a pawn: the player it targets;
+- the **eye** over a pawn: the player the card would target from here. The eye follows the pawns as they move, but the boss only turns toward its target during its own turn;
 - the deck itself: hover or click it to read the next card.
 
 These are a warning, not the whole turn: the boss may still turn and move before it strikes.

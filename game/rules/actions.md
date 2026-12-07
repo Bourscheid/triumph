@@ -22,7 +22,7 @@ Defense cards are **locked**: they stay in your slots after the round. When the 
 
 ## Movement
 
-Your pawn moves up to that many hexes. Click a lit hex, then click around the pawn to choose where it faces, and **Confirm**. You can't enter or pass through the boss, other pawns or crystals.
+Your pawn must walk **all** of its Movement, one step per hex, in any direction: forward, back, or round in a loop. Every hex you can still reach lights up; click one and the pawn walks there, using that many steps. When every step is used, click around the pawn to choose where it faces and **Confirm**. You can't enter or pass through the boss, other pawns or crystals.
 
 ## Spell
 

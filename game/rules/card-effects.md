@@ -8,7 +8,7 @@ An Artifact played as a Spell is **equipped**: it leaves the Willpower board and
 
 ## The sleeve pile
 
-Some cards move cards to your **sleeve pile**, face down to the left of your mat. A small die on the pile shows how many tokens it holds. The tokens are added to your **next Attack, Defense or Movement**; then the whole sleeve goes to your Discard.
+Some cards move cards to your **sleeve pile**, face down to the left of your mat. A small die on the pile shows how many tokens it holds. At the start of each turn you play, you're asked whether to **spend** them and **where**: +tokens to this turn's **Attack**, **Defense** or **Movement**, or keep them. Spent tokens go to your Discard; tokens you keep stay in the sleeve.
 
 ## Targets
 

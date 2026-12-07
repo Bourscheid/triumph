@@ -111,6 +111,17 @@ dialog h3{font:900 24px "Grenze Gotisch";margin:0;padding:14px 16px;border-botto
 .card-wrap{container-type:inline-size;width:100%}
 .card{--u:calc(100cqw / 758);position:relative;width:100%;aspect-ratio:758/1278;background:#1c1c1c;border-radius:calc(var(--u)*28);overflow:hidden;
   font-family:"Fira Sans Extra Condensed",sans-serif;color:#000;user-select:none}
+/* spell card (same rule as the game): holographic rim instead of the dark one, shifting on hover */
+.card.spell{background:conic-gradient(from 210deg at 30% 35%,#ff6ad5,#c774e8,#8c9eff,#5ee7ff,#7dffb0,#fff38a,#ffb86b,#ff6ad5);
+  background-size:160% 160%;background-position:0% 0%;transition:background-position .6s ease}
+.card.spell::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);background-size:250% 250%;background-position:100% 0;transition:background-position .8s ease}
+.card-wrap:hover .card.spell{background-position:100% 100%}
+.card-wrap:hover .card.spell::after{background-position:0 100%}
+.card.spell .face::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;padding:calc(var(--u)*16);
+  background:inherit;background:conic-gradient(from 30deg at 70% 65%,#5ee7ff,#8c9eff,#ff6ad5,#ffb86b,#fff38a,#7dffb0,#5ee7ff);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.spellNote{font-size:12.5px;color:#b9a4ec;margin:2px 0 8px}
 .card .face{position:absolute;inset:calc(var(--u)*14) calc(var(--u)*14) calc(var(--u)*12);background:#fff;border-radius:calc(var(--u)*22);overflow:hidden}
 .card .art{position:absolute;inset:0;background:center/cover no-repeat}
 .card .stats{position:absolute;left:calc(var(--u)*56);top:calc(var(--u)*50);display:flex;flex-direction:column;gap:calc(var(--u)*10)}
@@ -301,14 +312,20 @@ function issues(c) {
 }
 
 /* ---------------- card rendering ---------------- */
+// Spell card = a card whose logic is a spell or an artifact (`spell:` / `artifact`), not a character (Awaken) card.
+// It has no Attack / Defense / Movement in the game (the stored values are ignored) and a holographic border.
+function isSpellCard(c) {
+  if (!c || starterDecks().includes((c.name || '').trim())) return false;
+  return /(^|[;\n])\s*(spell\s*:|artifact\b)/i.test(c.logic || '');
+}
 function cardHTML(c) {
-  const h = house(c.house);
-  const stat = (k) => (c[k] === '' || c[k] == null) ? '' :
+  const h = house(c.house), spell = isSpellCard(c);
+  const stat = (k) => (spell || c[k] === '' || c[k] == null) ? '' :
     `<div class="st"><b>${esc(c[k])}</b>${ico(STAT_ICONS[k], k)}</div>`;
   const types = TYPE_KEYS.map(k => type(c[k])).filter(Boolean)
     .map(t => ico(t.icon, t.name)).join('');
   const hasDesc = c.description.trim() !== '';
-  return `<div class="card-wrap"><div class="card"><div class="face">
+  return `<div class="card-wrap"><div class="card${spell ? ' spell' : ''}"><div class="face">
     ${c.illustration ? `<div class="art" style="background-image:url('${esc(c.illustration)}')"></div>` : ''}
     <div class="stats">${stat('attack')}${stat('defense')}${stat('movement')}</div>
     <div class="types">${types}</div>
@@ -391,6 +408,7 @@ function renderInspector() {
           `<button type="button" class="pick ${h.id === c.house ? 'on' : ''}" data-house="${h.id}">${ico(h.icon)}${esc(h.name)}</button>`).join('')}</div></div>
       </fieldset>
       <fieldset><legend>Stats</legend>
+        ${isSpellCard(c) ? '<div class="spellNote">✦ Spell card (its Logic is a spell or an artifact): these values aren\'t used in the game and aren\'t printed.</div>' : ''}
         <div class="row r3">
           ${['attack','defense','movement'].map(k => `<label class="f"><span class="stat">${ico(STAT_ICONS[k])}${k[0].toUpperCase() + k.slice(1)}</span>
             <input name="${k}" type="number" min="0" max="99" value="${esc(c[k])}"></label>`).join('')}
