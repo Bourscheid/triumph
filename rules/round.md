@@ -18,12 +18,12 @@ All players at the same time.
 1. **Look at the warning.** The red hexes show where the boss attacks from where it stands now. The eye floats over the pawn it targets.
 2. **Set your Willpower.** Drag the coin to a slot from 1 to 4. The slot number is how many cards you may play this round.
 3. **Play cards.** Drag cards from your hand onto your Willpower slots, and pick what each one is used for: **Attack**, **Defense**, **Movement** or its **text** (Spell).
-4. **Use your character** (optional). Pick one attribute of your Awaken card. You use it for free this round.
+4. **Your character's spell** is on by default and free. Click your Awaken card to switch it off or on this round. A passive always works.
 5. **Press Ready.** When everyone is ready, the round resolves.
 
 ## 2. Players act
 
-**Turn order:** the player whose Awaken card has the lowest **Movement** acts first. Ties go in seat order.
+**Turn order:** each character has a fixed place in the order. The portraits at the top right show who acts first. Ties go in seat order.
 
 On your turn your Willpower cards resolve **from left to right, one group at a time**. Cards used for the same thing add together.
 

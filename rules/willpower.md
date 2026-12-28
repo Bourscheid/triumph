@@ -26,7 +26,7 @@ Cards used for the same thing work together: their values add up.
 
 ## Your character (Awaken)
 
-Your character card lies face up in your Awaken space. Each round you may use **one** of its attributes for free; it joins the group of cards used for the same thing. Tick *Remember my choice* to keep the same pick every round. If its text is a passive, it works all the time. Its Movement sets the turn order, and it stays on your mat when you die.
+Your character card lies face up in your Awaken space and stays there, even when you die. It has only its text. If that is a **spell**, it is free and on every round, before your other cards; click the card to switch it off or on. If it is a **passive**, it works all the time.
 
 ## Around your mat
 

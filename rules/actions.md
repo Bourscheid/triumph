@@ -18,7 +18,7 @@ You attack in a **straight line**: at range 1, or farther if a card says **Reach
 
 ## Defense
 
-Defense cards are **locked**: they stay in your slots after the round. When the boss hits you, your locked Defense (plus your free Awaken Defense and any Artifact bonus) absorbs the damage first; the rest comes off your life. Defense cards that absorb a hit go to your Discard.
+Defense cards are **locked**: they stay in your slots after the round. When the boss hits you, your locked Defense (plus any Artifact bonus) absorbs the damage first; the rest comes off your life. Defense cards that absorb a hit go to your Discard.
 
 ## Movement
 

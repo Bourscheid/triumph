@@ -6,7 +6,7 @@
 - **Click the board** — bird's-eye view of it. **Click the table** — back.
 - **Click a player's area** — sit in their seat and see their hand.
 - <kbd>Space</kbd> — seat view on or off.
-- **Yellow frame** — out of your seat (bird view, board view, Willpower view) the screen gets a yellow frame with the view's name. **← Back**, at the bottom centre, returns you to your seat. Seen from above, your counters and Ready are hidden so only the board shows.
+- **Frame** — out of your seat (bird view, board view, Willpower view) the screen gets a thin frame with the view's name. **Back**, at the bottom centre, returns you to your seat. The board view shows only the board: mats, Awaken cards, counters and Ready are hidden.
 - **Read artifacts and sleeve tokens** — from the bird view, click an equipped Artifact or the top card of a sleeve pile to read it.
 - **Turn the board** — in the board view (click the board), the two round buttons at its lower corners turn it one hex side anticlockwise or clockwise. The player areas and your camera stay where they are, and only your screen changes.
 
@@ -14,10 +14,10 @@
 
 - **Move the mouse up and down** — look up at the board or down at your mat.
 - **Your pawn** — click a free hex to place it. During the first round you can still move it until you press Ready: drag it, or click it and then a free hex.
-- **Turn order** (top right) — the portraits show who plays, first to last, with the boss at the end. The big gold one with the arrow is playing now; dark ones have played or sit this round out. Click a player's portrait to take their seat.
+- **Turn order** (top right) — the portraits show who plays, first to last, with the boss at the end. The big one with the bright rim and the arrow is playing now; dark ones have played or sit this round out. Click a player's portrait to take their seat.
 - **Click a card** — read it. Click it again (or press <kbd>Esc</kbd>) to put it back. Your equipped Artifacts can be read too.
-- **Picking what a card is used for** — while you read a card you can play, a small spinning prism sits beside each usable part (Attack, Defense, Movement, Spell). Point at a part to see what it does; click it to pick it.
-- **Corner counters** — left: Miasma still in your Miasma pile, and your Deck; right: your Discard. Point at one for details; click the Discard to read its top card. They show the player whose seat you're in. Life is in the bar under each miniature.
+- **Picking what a card is used for** — while you read a card you can play, a hand points at each part you can use (Attack, Defense, Movement, Spell). Point at a part to see what it does; click it to pick it.
+- **Corner counters** — left: Miasma still in your Miasma pile, and your Deck; right: your Discard. Point at one for details; click the Discard to read its top card. The number at each pile's corner is how many cards it has. They show the player whose seat you're in. Life is in the bar under each miniature.
 - **Drag a card onto a Willpower slot** — play it and pick what it's used for. Drag it between hand cards to reorder your hand.
 - **Drag the coin** — set your Willpower.
 - **Click a Willpower board** — bird's-eye view on it.
@@ -37,7 +37,7 @@ The round **settings** button opens Prepare game. Point at it and the whole tool
 ## Starting
 
 - **Refreshing the page** — the same tab goes straight back to your game.
-- **New campaign** — players, board and scene, your character, then the invite link. When the match starts your character's Awaken card is shown with how Awaken works, then goes to your mat.
+- **New campaign** — players, board and scene, your character, then the invite link. When the match starts your character's Awaken card is shown, then goes to your mat.
 - **Load campaign** — open a downloaded save.
 - **Join a match** — paste a room code or invite link.
 
