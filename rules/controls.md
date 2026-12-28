@@ -6,9 +6,9 @@
 - **Click the board** — bird's-eye view of it. **Click the table** — back.
 - **Click a player's area** — sit in their seat and see their hand.
 - <kbd>Space</kbd> — seat view on or off.
-- **Yellow frame** — out of your seat (bird view, board view, Willpower view) the screen gets a yellow frame with the view's name. **← Back** returns you to your seat.
+- **Yellow frame** — out of your seat (bird view, board view, Willpower view) the screen gets a yellow frame with the view's name. **← Back**, at the bottom centre, returns you to your seat. Seen from above, your counters and Ready are hidden so only the board shows.
 - **Read artifacts and sleeve tokens** — from the bird view, click an equipped Artifact or the top card of a sleeve pile to read it.
-- **Turn the board** — in the board view (click the board), the two round buttons at its lower corners turn it one hex side anticlockwise or clockwise. The player areas stay where they are, and only your screen changes.
+- **Turn the board** — in the board view (click the board), the two round buttons at its lower corners turn it one hex side anticlockwise or clockwise. The player areas and your camera stay where they are, and only your screen changes.
 
 ## In your seat
 
@@ -25,7 +25,9 @@
 - During your Movement: **click a lit hex**, click around the pawn to face, then **Confirm** (or <kbd>Enter</kbd>).
 - During an Attack with more than one target: **click the boss or a crystal**.
 
-## Toolbar (left)
+## Settings and game log (top left)
+
+The round **settings** button opens Prepare game. Point at it and the whole toolbar slides in; move away and it hides again. Guests in an online room only have the button. The **game log** button beside it opens everything that happened in this battle; the online room and your seat are shown next to it.
 
 - **Prepare game** (<kbd>B</kbd>) — new match (opens the new-campaign setup), online room, sound.
 - **Scene** (<kbd>K</kbd>) — the scene's light, sky, table and effects.
@@ -34,6 +36,7 @@
 
 ## Starting
 
+- **Refreshing the page** — the same tab goes straight back to your game.
 - **New campaign** — players, board and scene, your character, then the invite link. When the match starts your character's Awaken card is shown with how Awaken works, then goes to your mat.
 - **Load campaign** — open a downloaded save.
 - **Join a match** — paste a room code or invite link.

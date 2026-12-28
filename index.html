@@ -9,23 +9,20 @@
 <style>
   html, body { margin: 0; height: 100%; background: #141416; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e9e4f5; }
   canvas { display: block; }
-  /* ---- slim left toolbar ---- */
-  #toolbar {
-    position: fixed; left: 0; top: 0; bottom: 0; width: 52px; z-index: 10;
-    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0;
-    background: rgba(18, 15, 25, 0.86); backdrop-filter: blur(10px);
-    border-right: 1px solid rgba(146, 119, 200, 0.18);
-  }
-  #toolbar .logo { font: 900 17px Merriweather, Georgia, serif; color: #b9a4ec; margin: 2px 0 10px; user-select: none; }
-  #toolbar .sep { width: 24px; height: 1px; background: rgba(146, 119, 200, 0.22); margin: 4px 0; }
+  /* ---- left toolbar: at rest only the settings (Prepare game) button floats top left; pointing at it (or keyboard focus, or a panel
+     opened from it) slides the whole rail in under the same button. Online guests only ever have the button ---- */
+  #toolbar { position: fixed; left: 0; top: 0; width: 62px; height: 62px; box-sizing: border-box; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0;
+    border-right: 1px solid transparent; pointer-events: none; }
+  #toolbar > * { pointer-events: auto; }
+  #toolbar > :not(#prepareTool) { display: none; }
+  #toolbar .logo { font: 900 17px Merriweather, Georgia, serif; color: #b9a4ec; margin: 2px 0 8px; user-select: none; }
   #toolbar .spacer { flex: 1; }
-  /* invited players (online guests): no toolbar, only the settings (Prepare game) button, floating top left */
-  body.guest #toolbar { top: 10px; left: 10px; bottom: auto; width: auto; padding: 0; background: none; border: 0; backdrop-filter: none; }
-  body.guest #toolbar > :not(#prepareTool) { display: none; }
-  body.guest #prepareTool { width: 42px; height: 42px; border-radius: 50%; background: rgba(18, 15, 25, 0.86); border-color: rgba(146, 119, 200, 0.35);
-    backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
-  body.guest #prepareTool.active { background: #4a3b72; border-color: #6b55a3; }
-  body.guest #prepareTool.active::before { display: none; }
+  #toolbar #prepareTool { width: 42px; height: 42px; flex: none; border-radius: 50%; background: rgba(18, 15, 25, 0.86); border-color: rgba(146, 119, 200, 0.35); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+  #toolbar #prepareTool:hover { background: #33284f; } #toolbar #prepareTool.active { background: #4a3b72; border-color: #6b55a3; } #prepareTool.active::before { display: none; }
+  body:not(.guest) #toolbar#toolbar:is(:hover, :has(:focus-visible), :has(.tool.active)) { height: 100%; pointer-events: auto; background: rgba(18, 15, 25, 0.92); backdrop-filter: blur(10px); border-right-color: rgba(146, 119, 200, 0.18); }
+  body:not(.guest) #toolbar#toolbar:is(:hover, :has(:focus-visible), :has(.tool.active)) > * { display: grid; animation: railIn .16s ease-out; }
+  body:not(.guest) #toolbar#toolbar > #prepareTool { animation: none !important; }
+  @keyframes railIn { from { opacity: 0; transform: translateX(-10px); } }
   .tool {
     position: relative; width: 36px; height: 36px; padding: 0; display: grid; place-items: center;
     background: transparent; border: 1px solid transparent; border-radius: 9px; color: #b8acd6;
@@ -54,7 +51,7 @@
 
   /* ---- board flyout panel ---- */
   #panel {
-    position: fixed; left: 64px; top: 12px; padding: 14px; border-radius: 12px; width: 236px; z-index: 9;
+    position: fixed; left: 74px; top: 12px; padding: 14px; border-radius: 12px; width: 236px; z-index: 9;
     max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box;
     background: rgba(24, 20, 32, 0.86); backdrop-filter: blur(10px);
     border: 1px solid rgba(146, 119, 200, 0.25); font-size: 12.5px; line-height: 1.55;
@@ -66,8 +63,8 @@
   #panel h1 span { flex: 1; }
   #closePanel { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; background: transparent; border-color: transparent; color: #a99ec6; }
   #closePanel:hover { background: rgba(122, 98, 184, 0.18); color: #fff; }
-  /* ---- chat log (right side, above Ready, during a match): new lines show 3 s, hover = the last few, click = the whole match, scrollable ---- */
-  #chat { position: fixed; left: 64px; bottom: 14px; z-index: 6; width: 360px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  /* ---- chat log (top left, beside the settings button; the online room's badge sits next to its button): new lines show 3 s, hover = the last few, click = the whole match, scrollable ---- */
+  #chat { position: fixed; left: 62px; top: 10px; z-index: 6; width: min(340px, 30vw); display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
     font: 400 13px/1.35 Inter, system-ui, sans-serif; color: #e6e0f4; pointer-events: none; }
   #chatList { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 0; border-radius: 12px; max-height: 0; overflow: hidden;
     transition: background-color .25s, padding .25s, border-color .25s; border: 1px solid transparent; }
@@ -90,9 +87,10 @@
   #chat.open #chatList .ln.turn { color: #a79fbf; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; border: 0; margin-top: 6px; }
   #chatList .ln.turn { display: none !important; }
   #chat.open #chatList .ln.turn { display: block !important; }
-  #chatBtn { pointer-events: auto; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 9px; color: #b8acd6;
-    background: rgba(18, 15, 25, 0.7); border: 1px solid rgba(146, 119, 200, 0.25); }
-  #chatBtn svg { width: 17px; height: 17px; }
+  #chatBar { display: flex; align-items: center; gap: 8px; height: 42px; white-space: nowrap; }
+  #chatBtn { pointer-events: auto; width: 42px; height: 42px; flex: none; padding: 0; display: grid; place-items: center; border-radius: 50%; color: #b8acd6;
+    background: rgba(18, 15, 25, 0.86); border: 1px solid rgba(146, 119, 200, 0.35); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+  #chatBtn svg { width: 20px; height: 20px; }
   #chat.open #chatBtn { background: #4a3b72; color: #fff; }
   /* ---- start screen + new campaign wizard ---- */
   #start { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10, 8, 18, 0.55), rgba(6, 5, 10, 0.88));
@@ -149,7 +147,7 @@
     border-radius: 10px; background: #0f0c18; border: 1px solid rgba(146, 119, 200, 0.25); font-size: 12.5px; color: #e2d8ff; }
   .stLink button { width: auto !important; flex: none; } .stWait { color: #a99ec6; } .stNote { color: #a99ec6; font-size: 13px; }
   /* ---- rules side panel (book) ---- */
-  #rules { position: fixed; left: 52px; top: 0; bottom: 0; width: min(440px, calc(100vw - 52px)); z-index: 9; box-sizing: border-box; display: flex; flex-direction: column;
+  #rules { position: fixed; left: 62px; top: 0; bottom: 0; width: min(440px, calc(100vw - 62px)); z-index: 9; box-sizing: border-box; display: flex; flex-direction: column;
     background: rgba(18, 15, 25, 0.95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-right: 1px solid rgba(146, 119, 200, 0.22);
     box-shadow: 12px 0 32px rgba(0, 0, 0, 0.4); transition: transform .22s ease, opacity .22s ease, visibility .22s; }
   #rules.closed { transform: translateX(-16px); opacity: 0; visibility: hidden; pointer-events: none; }
@@ -192,7 +190,7 @@
   .netRow i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .netRow span { margin-left: auto; color: #a99ec6; }
   .netHint { margin-top: 6px; color: #a99ec6; font-size: 11.5px; }
-  #netBadge { position: fixed; right: 14px; top: 12px; z-index: 4; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; color: #e2d8ff;
+  #netBadge { padding: 6px 12px; border-radius: 20px; font-size: 11.5px; color: #e2d8ff;
     background: rgba(24, 20, 32, 0.8); border: 1px solid rgba(146, 119, 200, 0.3); display: none; pointer-events: none; }
   #netBadge.show { display: block; }
   /* ---- card inspect: title, attribute highlights, tooltip ---- */
@@ -258,7 +256,6 @@
   .tpP.now { transform: scale(1.24); margin: 0 calc(var(--tp) * .15); z-index: 1; filter: none; } .tpP.now .fr2 { stroke: #f0c65a; stroke-width: 3.2; }
   .tpP .ar { position: absolute; left: 50%; top: 96%; width: 44%; margin-left: -22%; opacity: 0; overflow: visible; }
   .tpP.now .ar { opacity: 1; animation: tpAr 1.1s ease-in-out infinite; } @keyframes tpAr { 50% { transform: translateY(4px); } }
-  body.hud #netBadge { top: calc(var(--tp) * 1.75 + 12px); }
   /* ---- turn resolution: floating combat text, spell banner, movement controls (UI font, not the theme font) ---- */
   #fxLabels { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
   /* Miasma: dark vignette pulse when Miasma is generated */
@@ -282,14 +279,16 @@
   #viewFrame { position: fixed; inset: 0; z-index: 3; pointer-events: none; border: 3px solid rgba(243, 211, 107, 0.75); border-radius: 4px;
     box-shadow: inset 0 0 28px rgba(243, 211, 107, 0.25); opacity: 0; transition: opacity .2s; }
   #viewFrame.show { opacity: 1; }
-  #viewFrame .vfBar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  #viewFrame .vfBar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
     padding: 6px 8px 6px 14px; border-radius: 12px; background: rgba(18, 14, 28, 0.88); border: 1px solid rgba(243, 211, 107, 0.5);
     font: 600 14px Inter, system-ui, sans-serif; color: #f3d36b; pointer-events: auto; white-space: nowrap; }
   #viewFrame button { width: auto; padding: 7px 14px; border-radius: 9px; font: 600 14px Inter, system-ui, sans-serif; color: #fff;
     background: #6E55A0; border: 1px solid #8f76c9; cursor: pointer; }
   #viewFrame button:hover { background: #7f66b6; }
+  /* seen from above, the board is shown alone: the seated player's counters, Ready and Awaken options are hidden */
+  body.boardView :is(.hudCol, #endTurn) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
   /* turn the board (BoardTurn): only while the board is viewed from above */
-  #viewFrame .vfTurn { position: absolute; bottom: 9vh; left: calc(50% + 26px); width: min(86vh, 78vw); transform: translateX(-50%); display: none; justify-content: space-between; pointer-events: none; }   /* at the board's lower corners, clear of the hexes */
+  #viewFrame .vfTurn { position: absolute; bottom: 9vh; left: 50%; width: min(86vh, 78vw); transform: translateX(-50%); display: none; justify-content: space-between; pointer-events: none; }   /* at the board's lower corners, clear of the hexes */
   #viewFrame.board .vfTurn { display: flex; } #viewFrame.show .vfTurn button { pointer-events: auto; }
   #viewFrame .vfTurn button { width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(18, 14, 28, 0.9); border: 2px solid #b7afc6; box-shadow: 0 0 0 3px #0b0810, 0 8px 20px rgba(0, 0, 0, .5); }
   #viewFrame .vfTurn button:hover { background: #4a3b72; } #viewFrame .vfTurn button:active { transform: scale(.93); }
@@ -336,7 +335,7 @@
   .hudCol { position: fixed; bottom: 12px; z-index: 4; width: calc(var(--hu) * 1.12); display: flex; flex-direction: column; align-items: center; gap: calc(var(--hu) * .07);
     opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .2s, transform .2s, visibility .2s; pointer-events: none; user-select: none; }
   .hudCol.show { opacity: 1; visibility: visible; transform: none; }
-  #hudL { left: 62px; } body.guest #hudL { left: 10px; } #hudR { right: 14px; }
+  #hudL { left: 14px; } #hudR { right: 14px; }
   .hudCol > * { pointer-events: auto; position: relative; }
   .hudOrb { width: var(--hu); height: var(--hu); border-radius: 50%; box-sizing: border-box; overflow: hidden; border: calc(var(--hu) * .045) solid #0b0810; background: #1a1422;
     box-shadow: 0 0 0 calc(var(--hu) * .03) #b7afc6, 0 0 0 calc(var(--hu) * .055) #0b0810, 0 8px 20px rgba(0, 0, 0, .5); }
@@ -362,11 +361,9 @@
   .hudTip { position: absolute !important; bottom: 40%; width: max-content; max-width: 230px; padding: 8px 11px; border-radius: 9px; background: rgba(14, 11, 22, .94); border: 1px solid rgba(150, 125, 210, .4);
     font: 400 13px/1.4 Inter, system-ui, sans-serif; color: #e6e0f4; opacity: 0; transition: opacity .12s; pointer-events: none !important; }
   .hudTip.show { opacity: 1; } .hudTip b { display: block; color: #fff; font-weight: 600; } #hudL .hudTip { left: calc(100% + 12px); } #hudR .hudTip { right: calc(100% + 12px); }
-  /* the log, Ready and Confirm make room for them */
-  body.hud #chat { left: auto; right: 14px; bottom: calc(var(--hu) * 1.5 + 72px); width: min(300px, 26vw); align-items: flex-end; text-align: right; }
+  /* Ready and Confirm make room for them */
   #chat:not(.open) #chatList { justify-content: flex-end; }   /* more lines than fit: the oldest are cut, not the newest */
   #chatList .ln { flex: none; }
-  body.hud #chat.open #chatList { text-align: left; } body.hud.reading #chat { visibility: hidden; }   /* a read card fills the right side */
   body.hud #endTurn, body.hud #moveUI { right: 14px; bottom: calc(var(--hu) * 1.5 + 12px); }
   #coord {
     position: fixed; pointer-events: none; padding: 4px 9px; border-radius: 6px; font: 700 14px Merriweather, serif;
@@ -382,11 +379,11 @@
 </head>
 <body>
 <nav id="toolbar" aria-label="Tools">
-  <div class="logo" title="Triumph">T</div>
   <button class="tool" id="prepareTool" data-tip="Prepare game (B)" aria-label="Prepare game" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 4.5v15M12 4.5v15M19 4.5v15"/><circle cx="5" cy="15" r="2" fill="#08070b"/><circle cx="12" cy="8.5" r="2" fill="#08070b"/><circle cx="19" cy="13" r="2" fill="#08070b"/></svg></button>
   <button class="tool" id="sceneTool" data-tip="Scene (K)" aria-label="Scene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="7" r="2.4"/><path d="M2.5 19.5l6.3-9.2 4.4 6.1 2.7-3.5 5.6 6.6z"/></svg></button>
   <button class="tool" id="rulesTool" data-tip="Rules" aria-label="Rules" aria-controls="rules" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6c2.9-1.4 5.9-1.3 8.5.6 2.6-1.9 5.6-2 8.5-.6v13.2c-2.9-1.4-5.9-1.3-8.5.6-2.6-1.9-5.6-2-8.5-.6z"/><path d="M12 6.2v13.4"/></svg></button>
   <div class="spacer"></div>
+  <div class="logo" title="Triumph">T</div>
   <button class="tool" id="saveTool" data-tip="Download the campaign save (.json)" aria-label="Download campaign save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg></button>
 </nav>
 <div id="panel" class="closed" role="dialog" aria-label="Prepare game">
@@ -433,9 +430,8 @@
   <label id="awakeRemember"><input type="checkbox" id="awakeRememberBox" />Remember my choice, do not ask it again</label>
   <div id="attrTip"></div>
 </div>
-<div id="chat" aria-live="polite"><div id="chatList"></div><button id="chatBtn" aria-label="Game log" data-tip="Game log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14v10H10l-4 3.5v-3.5H5z"/></svg></button></div>
+<div id="chat" aria-live="polite"><div id="chatBar"><button id="chatBtn" aria-label="Game log" data-tip="Game log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14v10H10l-4 3.5v-3.5H5z"/></svg></button><div id="netBadge"></div></div><div id="chatList"></div></div>
 <aside id="rules" class="closed" aria-label="Rules"><header><button id="rulesBack" aria-label="Back to the topics" hidden>‹</button><h2 id="rulesTitle">Rules</h2><button id="rulesClose" aria-label="Close">✕</button></header><div id="rulesBody"></div></aside>
-<div id="netBadge" aria-live="polite"></div>
 <div id="orbLabels" aria-hidden="true"></div>
 <button id="endTurn" aria-label="Ready">Ready</button>
 <div id="fxLabels" aria-hidden="true"></div>
@@ -1091,7 +1087,7 @@ const BoardTurn = {
     Sound.whoosh(0.55, 0.22); Sound.thud(0.35); invalidate();
   },
   reset() { if (!this.angle && !boardRoot.rotation.y) return; this.angle = 0; this.t0 = 0; boardRoot.rotation.y = 0; boardRoot.position.set(0, 0, 0); boardInner.position.set(0, 0, 0); this.settled(); },
-  settled() { Pawns.list.forEach(pw => { if (!pw.placed) Pawns.park(pw); }); if (Bird.on && Bird.kind === 'board') Bird.enter('board'); renderer.shadowMap.needsUpdate = true; invalidate(); },
+  settled() { Pawns.list.forEach(pw => { if (!pw.placed) Pawns.park(pw); }); /* the camera stays exactly where the player left it */ renderer.shadowMap.needsUpdate = true; invalidate(); },
   step(now) {                                          // true while turning
     if (!this.t0) return false;
     const t = Math.min(1, (now - this.t0) / this.dur);
@@ -1299,7 +1295,7 @@ const TOK_R = 0.6, TOK_H = 0.15, TOK_R_U = TOK_R / PX;     // 2026-12-07 (TASKS.
 const tokenSlotPos = (i, out = new THREE.Vector3()) => out.set(
   (slotX(i) + COL_W - TOK_R_U - 16 - WP_W / 2) * PX, WP_THICK + TOK_H / 2 + 0.03, (SLOT_Y + TOK_R_U + 16 - WP_H / 2) * PX);
 // Seated view: the player's head sits behind the near edge of their mat; the hand floats in front of it.
-const HEAD_Y = 10.5, HEAD_BACK = 3.2, HEAD_X = -0.9;   // a little to the left: the Awaken space beside the board clears the toolbar
+const HEAD_Y = 10.5, HEAD_BACK = 3.2, HEAD_X = -0.45;   // a little to the left, toward the Awaken space beside the board
 const HAND_OFF = new THREE.Vector3(0, -1.95, -1.3);
 // Player area limits (mat-local): Awaken space + Willpower board plus a margin, extended toward the player's seat
 const LIM_W = MAT_W / 2 - AW_LEFT + 1.0, LIM_X = (MAT_W / 2 + AW_LEFT) / 2, LIM_FRONT = 0.5, LIM_BACK = 1.6;
@@ -1986,7 +1982,7 @@ const Match = {
     return {
       seed: this.seed, rng: gameRand.s ?? 0, turn: this.turn, next: this.next, matchNo: Campaign.matchNo,
       players: this.players.map(p => ({
-        index: p.index, deckName: p.deckName, life: p.life, turn: p.turn, resting: p.resting, lostTurn: p.lostTurn, skipNext: p.skipNext,
+        index: p.index, deckName: p.deckName, life: p.life, turn: p.turn, ready: !!p.ready, resting: p.resting, lostTurn: p.lostTurn, skipNext: p.skipNext,
         taunt: p.taunt, untargetable: p.untargetable, tempDef: p.tempDef, tempFlex: p.tempFlex, defBonus: p.defBonus, nextStun: p.nextStun,
         dead: !!p.dead, reviveMax: p.reviveMax, sleevePlan: p.sleevePlan || null,
         tokenSlot: p.area.tokenSlot, rememberOn: !!p.area.awakeRememberOn, remember: p.area.awakeRemember || null,
@@ -2038,6 +2034,8 @@ const Match = {
       if (p.dead) this.deadLook(p, true);
       setTokenSlotNow(p);
     });
+    // who had already pressed Ready stays ready (everyone's game must agree on it)
+    if (!S.players.every(sp => sp.ready)) S.players.forEach(sp => { const p = this.players.find(q => q.index === sp.index); if (p && sp.ready) p.ready = true; });
     // put the cards back in their saved numbering (Match.start numbers them by their place in this.cards)
     if (this.cards.every(c => c._uid != null)) this.cards.sort((a, b) => a._uid - b._uid);
     this.cards.forEach(c => { delete c._uid; });
@@ -3192,27 +3190,21 @@ function frameBoard() {
   frameBox(box, DEFAULT_DIR);
 }
 // Exact fit: find the smallest camera distance (along `dir`) at which every corner of the box
-// projects inside the screen, minus the toolbar and a small margin; then glide there.
+// projects inside the screen, minus a small margin; then glide there.
 function frameBox(box, dir, margin = 0.9) {
   const centre = box.getCenter(new THREE.Vector3()).setY(0);
   const corners = [];
   for (const x of [box.min.x, box.max.x]) for (const z of [box.min.z, box.max.z]) for (const y of [0, 0.3]) corners.push(new THREE.Vector3(x, y, z));
-  const toolbarPx = document.body.classList.contains('guest') ? 0 : document.getElementById('toolbar').offsetWidth;
-  const xShift = toolbarPx / innerWidth;               // NDC offset that centres the view right of the toolbar
-  const xMax = 1 - xShift;
   const probe = camera.clone(), v = new THREE.Vector3();
   probe.fov = ORBIT_FOV; probe.updateProjectionMatrix();      // the seat view may have widened the live camera
   const fits = d => {
     probe.position.copy(centre).addScaledVector(dir, d); probe.lookAt(centre); probe.updateMatrixWorld();
-    return corners.every(c => { v.copy(c).project(probe); return v.z < 1 && Math.abs(v.x) <= xMax * margin && Math.abs(v.y) <= margin; });
+    return corners.every(c => { v.copy(c).project(probe); return v.z < 1 && Math.abs(v.x) <= margin && Math.abs(v.y) <= margin; });
   };
   let lo = 0.5, hi = 160;
   for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; fits(mid) ? (hi = mid) : (lo = mid); }
   camGoal.dist = hi; camGoal.dir.copy(dir);
-  // slide the target along the screen's left so the framed scene sits centred right of the toolbar
-  const visibleW = 2 * hi * Math.tan(THREE.MathUtils.degToRad(ORBIT_FOV / 2)) * camera.aspect;
-  const right = dir.clone().negate().cross(new THREE.Vector3(0, 1, 0)).normalize();
-  camGoal.target.copy(centre).addScaledVector(right, -xShift * visibleW / 2);
+  camGoal.target.copy(centre);
   camGoal.active = true; camGoal.last = 0;
 }
 
@@ -3229,9 +3221,14 @@ const Bird = {
       box = new THREE.Box3().setFromObject(area.wpBoard).expandByObject(area.awakeZone);
       const r = area.group.rotation.y; toward = new THREE.Vector3(Math.sin(r), 0, Math.cos(r));   // its player's side → bottom of the screen
     } else {
-      box = frame || Board.worldBounds(); if (box.isEmpty()) return;
-      box.min.x -= SQ3 / 2 * R; box.max.x += SQ3 / 2 * R; box.min.z -= R; box.max.z += R;
+      box = frame || Board.bounds(); if (box.isEmpty()) return;
       const me = Seats.areas[Play.seat], r = me ? me.group.rotation.y : 0; toward = new THREE.Vector3(Math.sin(r), 0, Math.cos(r));
+      if (frame) { box.min.x -= SQ3 / 2 * R; box.max.x += SQ3 / 2 * R; box.min.z -= R; box.max.z += R; }
+      else {                                        // the whole board: room for it however it's turned (the camera stays put then), plus a strip for Back
+        const c = box.getCenter(new THREE.Vector3()).setY(0); let rad = 0;
+        Board.occ.forEach((_, k) => { rad = Math.max(rad, Grid.hexCenter(...k.split(',').map(Number)).setY(0).distanceTo(c)); });
+        rad += R * 0.9; box = new THREE.Box3(c.clone().addScalar(-rad), c.clone().addScalar(rad)).expandByPoint(c.clone().addScaledVector(toward, rad + 1.3 * R));
+      }
     }
     frameBox(box, new THREE.Vector3(0, 1, 0).addScaledVector(toward, 0.02).normalize(), kind === 'willpower' ? 0.85 : 0.9);
     this.on = true; this.back = back; this.kind = kind;
@@ -3295,7 +3292,7 @@ function applyLayout(tiles, label) {
 /*  UI                                                                 */
 /* ================================================================== */
 const $ = id => document.getElementById(id);
-const setStatus = s => Chat.add(s);   // every status message goes to the chat log (right side, above Ready)
+const setStatus = s => Chat.add(s);   // every status message goes to the chat log (top left)
 const setGoal = s => Chat.add(s, { goal: true });   // an objective: what the player should do now — yellow, pinned until the next one
 // ---- toolbar + board flyout
 let panelOpen = false;
@@ -3595,7 +3592,7 @@ addEventListener('click', e => { if (e.target.closest && e.target.closest('#scen
 $('rulesTool').onclick = () => Rules.show(!Rules.on);
 $('saveTool').onclick = () => Campaign.download();
 
-/* ---- Chat log: every status message and announcement, on the right above Ready. A new line shows for 3 s; hovering shows the
+/* ---- Chat log: every status message and announcement, top left. A new line shows for 3 s; hovering shows the
    last few; clicking opens the whole match's log (scrollable, dark fill). Kept in the campaign (Campaign.log). ---- */
 const Chat = {
   el: $('chat'), list: $('chatList'), open: false, last: '', lastT: 0,
@@ -4120,7 +4117,7 @@ const TurnUI = {
     const sig = [Match.turn, Match.resolving, at, ac ? ac.step : '', BOSS.life, BOSS.stunned, top ? top.data.id + BossCard.ai.deck.length : '-', Crystals.count(),
       ...order.map(p => [p.index, p.pawn ? p.pawn.q + ',' + p.pawn.r : '', p.crystals.length, p.ready, p.resting, p.lostTurn, p.skipNext, p.life, p.dead ? p.reviveMax : 0, p.miasma.length, p.slots.map(c => c ? c.data.id + c.action + (c.locked ? 'L' : '') : '-').join('')].join(':'))].join('|');
     if (sig === this.sig) return;
-    this.sig = sig; Campaign.capture(); this.el.classList.add('show');
+    this.sig = sig; Campaign.capture(); Campaign.dirty(); this.el.classList.add('show');
     const key = Match.seed + '|' + order.map(p => p.index + p.deckName).join() + BOSS.name;
     if (key !== this.key) {
       this.key = key;
@@ -4172,7 +4169,8 @@ const ViewFrame = {
     if (name === this.key) return;
     this.key = name;
     this.el ||= $('viewFrame');
-    this.el.classList.toggle('show', !!name); this.el.classList.toggle('board', !!name && name !== 'Willpower view');
+    const board = !!name && name !== 'Willpower view';
+    this.el.classList.toggle('show', !!name); this.el.classList.toggle('board', board); document.body.classList.toggle('boardView', board);
     if (name) this.el.querySelector('.vfName').textContent = name;
   },
   back() { Bird.on = false; Bird.back = null; Play.enter(Net.on && Net.seat < Match.players.length ? Net.seat : Seats.areas[Play.seat] ? Play.seat : 0); Sound.tick(1.1, 0.04); invalidate(); },
@@ -6545,6 +6543,8 @@ const NET_MOVES = {
 };
 const Net = {
   on: false, host: false, peer: null, hostConn: null, code: '', seat: 0,
+  cid: Math.random().toString(36).slice(2),       // tells the host it's the same guest coming back (kept through a refresh)
+  reopening: '', rejoining: false, back: false, unloading: false,   // after a refresh: the host reopens its room / a guest joins it again
   lobby: [],             // [{ seat, id, conn }] — id 'host' for the host
   match: 0,              // online match number (moves of an older match are dropped)
   seq: 0, queue: [], applying: false, hashes: {}, theirs: {},
@@ -6621,14 +6621,20 @@ const Net = {
   },
   newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => A[Math.random() * A.length | 0]).join(''); },
   // --- host ---
-  async hostGame() {
+  async hostGame(again = null) {                  // again = { code, tries }: reopen this room for the match on the table
     if (this.on) return;
     try { await this.loadPeer(); } catch (e) { setStatus('⚠ ' + e.message); Sound.error(); return; }
-    const code = this.newCode();
-    setStatus(`Opening room ${code}…`);
+    const code = again ? again.code : this.newCode();
+    if (!again || !again.tries) setStatus(again ? `Reopening room ${code}…` : `Opening room ${code}…`);
     const peer = this.peer = new Peer(NET_PREFIX + code);
     peer.on('open', () => {
+      if (this.on || this.peer !== peer) return;      // only the line to the PeerJS server came back: the room never closed
+      this.reopening = '';
       Object.assign(this, { on: true, host: true, code, seat: 0, lobby: [{ seat: 0, id: 'host' }], match: 0, seq: 0, queue: [] });
+      if (again) {                                    // the match goes on; friends are dealt back in as they return (resyncSoon)
+        if (Match.started) { this.match = 1; Match.netMatch = 1; }
+        setStatus(`Room ${code} is open again`); this.render(); Campaign.dirty(); return;
+      }
       if (Play.seat !== 0 && Play.active) Play.exit(false);
       Play.seat = 0;
       setGoal(`Room ${code} is open — send friends the invite link, then start the match`);
@@ -6636,9 +6642,12 @@ const Net = {
     });
     peer.on('connection', conn => {
       conn.on('open', () => {
-        const free = [1, 2, 3].find(s => !this.lobby.some(l => l.seat === s));
+        const meta = conn.metadata || {}, old = meta.cid && this.lobby.find(l => l.cid === meta.cid);
+        if (old) { this.lobby = this.lobby.filter(l => l !== old); try { old.conn.close(); } catch {} }   // the same guest, back after a refresh
+        const open = s => !this.lobby.some(l => l.seat === s), want = old ? old.seat : meta.seat;
+        const free = [1, 2, 3].includes(want) && open(want) ? want : [1, 2, 3].find(open);
         if (free == null) { conn.send({ t: 'note', text: 'This room is full (4 players).' }); setTimeout(() => conn.close(), 500); return; }
-        this.lobby.push({ seat: free, id: conn.peer, conn });
+        this.lobby.push({ seat: free, id: conn.peer, conn, cid: meta.cid });
         conn.send({ t: 'welcome', seat: free, code: this.code, playing: Match.netMatch === this.match && this.match > 0 });
         conn.send({ t: 'scene', scene: Scene.state });   // a new player sees the room's scene right away
         this.sendLobby();
@@ -6652,6 +6661,8 @@ const Net = {
     });
     peer.on('disconnected', () => { if (this.on && !peer.destroyed) peer.reconnect(); });   // lost the PeerJS server: new players can't join meanwhile
     peer.on('error', e => {
+      if (e.type === 'unavailable-id' && again && again.tries < 8) { peer.destroy(); this.peer = null; setTimeout(() => this.hostGame({ code, tries: again.tries + 1 }), 2000); return; }   // the server still holds it for the page that just closed
+      if (e.type === 'unavailable-id' && again) { peer.destroy(); this.peer = null; this.reopening = ''; setStatus('⚠ The room could not be reopened: host online again to get a new invite link'); return; }
       if (e.type === 'unavailable-id') { peer.destroy(); this.peer = null; this.hostGame(); return; }   // code taken: try another
       setStatus('⚠ Online: ' + (e.message || e.type)); Sound.error();
       if (!this.on) { peer.destroy(); this.peer = null; }
@@ -6718,43 +6729,54 @@ const Net = {
     if (!await Match.start(m.seed, { snap: m.snap }) || this.match !== m.match) return;
     Match.netMatch = m.match;
     Play.enter(Play.seat);
-    if (!this.host && this.seat < m.count) AwakenIntro.show();          // a guest sees their character's Awaken card once
+    if (!this.host && this.seat < m.count && !this.back) AwakenIntro.show();          // a guest sees their character's Awaken card once
     setStatus(`Online match started — you are ${PLAYERS[this.seat].name}` + (this.seat >= m.count ? ' (watching — no seat this match)' : ''));
     this.render(); this.pump();
   },
   // --- join ---
-  async join(code) {
+  // guest: the connection dropped (the host refreshed, or left). Keep trying the same room for a while
+  lost() {
+    const code = this.code; try { this.peer && this.peer.destroy(); } catch {}
+    Object.assign(this, { on: false, peer: null, hostConn: null, lobby: [], queue: [] }); Match.netMatch = null;
+    setStatus('⚠ Lost the connection to the host. Trying to get back in…'); Sound.error();
+    this.join(code, { until: performance.now() + 40000 });
+  },
+  async join(code, again = null) {                // again = { until }: coming back to a room, keep trying until then
     code = (code || '').trim().toUpperCase().replace(/^.*JOIN=/, '');
     if (!code || this.on) return;
-    try { await this.loadPeer(); } catch (e) { setStatus('⚠ ' + e.message); Sound.error(); return; }
-    setStatus(`Joining room ${code}…`);
+    this.rejoining = !!again; if (again) this.back = true;
+    try { await this.loadPeer(); } catch (e) { setStatus('⚠ ' + e.message); Sound.error(); this.leave(); return; }
+    if (!again) setStatus(`Joining room ${code}…`);
     const peer = this.peer = new Peer();
     let tries = 0;
     const connect = () => {                          // the direct link sometimes fails to set up: try again, 3 times
-      const conn = this.hostConn = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' });
+      const conn = this.hostConn = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json', metadata: { cid: this.cid, seat: again ? this.seat : null } });
       conn.on('data', d => this.onClientData(d));
-      conn.on('close', () => { if (this.on && this.hostConn === conn) { setStatus('⚠ The host left — online match over'); Sound.error(); this.leave(); } });
+      conn.on('close', () => { if (this.on && this.hostConn === conn && !this.unloading) this.lost(); });
       setTimeout(() => {
-        if (conn.open || this.peer !== peer || this.on) return;
+        if (conn.open || this.peer !== peer || this.on || this.hostConn !== conn) return;
         conn.close();
-        if (++tries < 3) { setStatus(`Joining room ${code}… (try ${tries + 1})`); connect(); }
+        if (again && performance.now() < again.until) connect();
+        else if (++tries < 3 && !again) { setStatus(`Joining room ${code}… (try ${tries + 1})`); connect(); }
         else { setStatus(`⚠ Could not reach room ${code} — a strict network (office, school) may block direct links`); Sound.error(); this.leave(); }
       }, 8000);
     };
     peer.on('open', connect);
     peer.on('error', e => {
-      setStatus(e.type === 'peer-unavailable' ? `⚠ No room ${code} — check the code (the host must keep the game open)` : '⚠ Online: ' + (e.message || e.type));
+      if (e.type === 'peer-unavailable' && again && performance.now() < again.until) { setTimeout(() => { if (this.peer === peer && !this.on) connect(); }, 2500); return; }
+      setStatus(e.type === 'peer-unavailable' && again ? '⚠ The host is gone, so the online match is over' : e.type === 'peer-unavailable' ? `⚠ No room ${code} — check the code (the host must keep the game open)` : '⚠ Online: ' + (e.message || e.type));
       Sound.error(); if (!this.on) this.leave();
     });
     this.code = code;
   },
   onClientData(d) {
     if (d.t === 'welcome') {
+      this.rejoining = false;
       Object.assign(this, { on: true, host: false, seat: d.seat, code: d.code, lobby: [{ seat: 0, id: 'host' }, { seat: d.seat, id: 'me' }], match: 0, queue: [] });
       Match.clear(); Match.started = false; Match.netMatch = null;
       if (Play.active) Play.exit(false);
       setStatus(`Joined room ${d.code} as ${PLAYERS[d.seat].name} · ` + (d.playing ? 'a match is in progress — you\'ll be dealt in at the next New match' : 'waiting for the host to start'));
-      Sound.whoosh(0.4, 0.12); this.render();
+      Sound.whoosh(0.4, 0.12); this.render(); Campaign.keep();
     }
     else if (d.t === 'lobby') { this.lobby = d.seats.map(s => ({ seat: s, id: s === 0 ? 'host' : s === this.seat ? 'me' : 'p' + s })); this.render(); }
     else if (d.t === 'start') this.applyStart(d);
@@ -6765,8 +6787,12 @@ const Net = {
   },
   leave() {
     const was = this.on;
-    try { this.peer && this.peer.destroy(); } catch {}
+    if (this.rejoining || (was && !this.host)) Campaign.forget();   // a refresh must not go back into a room you left
+    if (Match.started && (this.rejoining || (was && !this.host)) && Campaign.join) { history.replaceState(null, '', location.pathname); Campaign.join = null; }   // the invite is used up: opening it again joins again
+    this.rejoining = this.back = false; this.reopening = '';
+    const peer = this.peer;                          // off first: closing the line must not look like losing the host (lost)
     Object.assign(this, { on: false, host: false, peer: null, hostConn: null, lobby: [], queue: [], code: '' });
+    try { peer && peer.destroy(); } catch {}
     Match.netMatch = null;
     if (was) setStatus('You left the online game — back to playing on this computer');
     this.render();
@@ -6800,7 +6826,7 @@ const Net = {
   },
   inviteLink() { const u = new URL(location.href); u.search = '?join=' + this.code; u.hash = ''; return u.href; },
   render() {
-    document.body.classList.toggle('guest', this.on && !this.host);   // invited: toolbar hidden, settings button only
+    document.body.classList.toggle('guest', (this.on && !this.host) || this.rejoining);   // invited: toolbar hidden, settings button only
     const box = $('netBox'), badge = $('netBadge');
     $('hostBtn').disabled = $('joinBtn').disabled = this.on;
     if (!this.on) { box.innerHTML = ''; badge.classList.remove('show'); return; }
@@ -6831,8 +6857,27 @@ setInterval(() => Net.on && Net.pump(), 120);           // also when this tab is
 /* ================================================================== */
 const Campaign = {
   name: '', created: 0, matchNo: 0, log: [], snap: null, active: false,
-  dirty() {},
-  newMatch() { this.matchNo++; Chat.render(); },
+  dirty() { clearTimeout(this.saveT); this.saveT = setTimeout(() => this.keep(), 500); },
+  // This tab remembers its game (sessionStorage), so a refresh picks it up again: the campaign as in the save file, the seat and the
+  // online room; an online guest only remembers the room and their seat. `join` = the ?join= code in the address: another invite wins.
+  KEY: 'triumph.session', join: new URLSearchParams(location.search).get('join'),
+  keep() {
+    clearTimeout(this.saveT);
+    let rec;
+    if (Net.on && !Net.host) rec = { guest: Net.code, cid: Net.cid, seat: Net.seat };
+    else if (Net.rejoining || !Match.started) return;
+    else rec = { J: this.toJSON(), seat: Play.seat, room: Net.on ? Net.code : Net.reopening };
+    rec.join = this.join;
+    try { sessionStorage.setItem(this.KEY, JSON.stringify(rec)); } catch (e) { console.warn('Triumph: the game could not be kept for a refresh', e); }
+  },
+  forget() { clearTimeout(this.saveT); try { sessionStorage.removeItem(this.KEY); } catch {} },
+  kept() { try { const x = JSON.parse(sessionStorage.getItem(this.KEY)); return x && (x.join || null) === this.join ? x : null; } catch { return null; } },
+  async resume(x) {
+    Net.reopening = x.room || '';
+    try { await this.load(x.J, x.seat); } catch (e) { console.error('Triumph: could not pick the game up again', e); Net.reopening = ''; this.forget(); Start.show(); return; }
+    if (Net.reopening) Net.hostGame({ code: Net.reopening, tries: 0 });
+  },
+  newMatch() { this.matchNo++; this.snap = null; Chat.render(); },
   capture() { if (Match.started && !Match.resolving && !Match.drawing && !Move.st && !Aim.st) this.snap = Match.snapshot(); },
   toJSON() {
     this.capture();
@@ -6857,7 +6902,7 @@ const Campaign = {
     if (Seats.count !== players) Seats.setCount(players);
     if (Net.on && Net.host) Net.startMatch(); else if (await Match.start() && !Play.active) Play.enter();
   },
-  async load(J) {
+  async load(J, seat) {
     if (!J || J.app !== 'Triumph' || J.kind !== 'campaign') throw new Error('This file is not a Triumph campaign save');
     this.name = J.name || 'Campaign'; this.created = J.created || Date.now(); this.log = J.log || []; this.matchNo = J.matchNo || 0; this.snap = J.match || null; this.active = true;
     const S = J.setup || {};
@@ -6867,9 +6912,10 @@ const Campaign = {
     if (S.players && Seats.count !== S.players) Seats.setCount(S.players);
     Chat.render();
     if (Net.on && Net.host) { Net.startMatch(J.match || null); return; }
-    if (await Match.start(J.match ? J.match.seed : undefined, { snap: J.match || null }) && !Play.active) Play.enter();
+    if (await Match.start(J.match ? J.match.seed : undefined, { snap: J.match || null }) && !Play.active) Play.enter(Seats.areas[seat] && Seats.areas[seat].seat ? seat : undefined);
   },
 };
+addEventListener('pagehide', () => { Campaign.keep(); Net.unloading = true; try { Net.peer && Net.peer.destroy(); } catch {} });   // frees the room's code for the page that comes back
 
 /* ================================================================== */
 /*  Awaken intro — shown once you've picked your character: the card,  */
@@ -6890,7 +6936,7 @@ const AwakenIntro = (() => {
       const src = c.faceTex.image, cv = makeCanvas(src.width, src.height); cv.getContext('2d').drawImage(src, 0, 0);
       const num = v => (v === '' || v == null ? '–' : esc(String(v)));
       el.innerHTML = `<div class="awTxt"><small>Your character</small><h2>${esc(d.name)}</h2>
-        <p>This is your <b>Awaken</b> card. It lies face up in the Awaken space under your Willpower board and never leaves it.</p>
+        <p>This is your <b>Awaken</b> card. It lies face up in the Awaken space beside your Willpower board and never leaves it.</p>
         <ul><li>Every round you may use <b>one</b> of its attributes for <b>free</b> — Attack ${num(d.attack)}, Defense ${num(d.defense)}, Movement ${num(d.movement)}${/^\s*spell:/.test(d.logic || '') ? ' or its Spell' : ''}. Click the card on your mat to pick it.</li>
         ${/^\s*passive:/.test(d.logic || '') ? '<li>Its text works <b>all the time</b> while it is your Awaken character.</li>' : ''}
         <li>The free pick joins your Willpower cards used for the same thing${/^\s*spell:/.test(d.logic || '') ? '; its Spell resolves before them' : ''}.</li>
@@ -7026,7 +7072,7 @@ const Start = (() => {
   return {
     show() { el.hidden = false; el.classList.remove('out'); $q('.stHome').hidden = false; $q('.stWiz').hidden = true; err(''); warn(); },
     newCampaign() { el.hidden = false; el.classList.remove('out'); err(''); wizard(); },   // Prepare game → New match
-    hide, get on() { return !el.hidden; },
+    hide, skip() { el.hidden = true; }, get on() { return !el.hidden; },
   };
 })();
 
@@ -7034,6 +7080,8 @@ const Start = (() => {
 /*  Boot                                                               */
 /* ================================================================== */
 (async () => {
+  const kept = Campaign.kept();                       // this tab was refreshed in the middle of a game: straight back to it
+  if (kept) { Start.skip(); if (kept.guest) document.body.classList.add('guest'); }
   try { await Promise.all([document.fonts.load('900 100px Merriweather'), document.fonts.load('700 100px Merriweather'),
     document.fonts.load('900 100px "Grenze Gotisch"'), document.fonts.load('600 20px "Saira Condensed"'),
     document.fonts.load(`700 100px ${FF}`), document.fonts.load(`600 40px ${FF}`)]); } catch {}
@@ -7047,7 +7095,9 @@ const Start = (() => {
   invalidate(); requestAnimationFrame(frame);
   // a match starts right away: decks shuffled onto the mats, 5 cards dealt, camera to the seat
   // (an invite link ?join=CODE joins that online room instead)
-  const joinCode = new URLSearchParams(location.search).get('join');
+  if (kept && kept.guest) { Object.assign(Net, { cid: kept.cid, seat: kept.seat }); Net.join(kept.guest, { until: performance.now() + 25000 }); return; }
+  if (kept) { Campaign.resume(kept); return; }
+  const joinCode = Campaign.join;
   if (joinCode) document.body.classList.add('guest');   // an invited player: no toolbar from the first frame
   if (joinCode) { Start.hide(); setTimeout(() => Net.join(joinCode), 600); } else Start.show();   // start screen: New / Load campaign
 })();
