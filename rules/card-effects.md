@@ -4,7 +4,7 @@ A card used as a **Spell** does what its text says. Some texts work while the ca
 
 ## Artifacts (globe icon)
 
-An Artifact played as a Spell is **equipped**: it leaves the Willpower board and lies face up to the left of your mat. Its effect works **every round** from then on.
+An Artifact played as a Spell is **equipped**: it leaves the Willpower board and lies face up to the right of your mat. Its effect works **every round** from then on.
 
 ## The sleeve pile
 

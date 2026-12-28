@@ -1,10 +1,10 @@
 # Miasma
 
-Miasma is corruption. Each player starts with **10 Miasma cards** on their Miasma space.
+Miasma is corruption. Each player starts with **10 Miasma cards** in their Miasma pile: the **purple orb** at the bottom left, which counts how many are still there. At **0**, all your Miasma is in your hand, your deck or your Discard.
 
 ## How Miasma is generated
 
-Miasma moves from your Miasma space to your **Discard**, so it ends up in your deck and later in your hand:
+Miasma moves from your Miasma pile to your **Discard**, so it ends up in your deck and later in your hand:
 
 - you **overkill** a boss armor side: the difference becomes Miasma;
 - you **shift** your Willpower coin 2 or more slots in one round (2 Miasma);
@@ -16,7 +16,7 @@ Miasma can't be played and can't be discarded. It only clogs your hand, so you h
 
 ## Purifying
 
-Purified Miasma leaves your hand and goes back to your Miasma space:
+Purified Miasma leaves your hand and goes back to your Miasma pile:
 
 - an **empty slot 2** on your Willpower board purifies 2 at the end of your turn;
 - an **empty slot 3** purifies 1;

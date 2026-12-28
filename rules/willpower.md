@@ -11,7 +11,7 @@ Four slots, left to right. The **coin** says how many cards you play this round:
 | 3 | 3 | Purify 1 Miasma |
 | 4 | 4 | — |
 
-**Shifting more than 2 generates 2 Miasma.** Moving the coin 2 or more slots from where it started this round puts 2 Miasma from your Miasma space into your Discard. Move it back before the round resolves and they return.
+**Shifting more than 2 generates 2 Miasma.** Moving the coin 2 or more slots from where it started this round puts 2 Miasma from your Miasma pile into your Discard. Move it back before the round resolves and they return.
 
 ## Playing a card
 
@@ -28,6 +28,8 @@ Cards used for the same thing work together: their values add up.
 
 Your character card lies face up in your Awaken space. Each round you may use **one** of its attributes for free; it joins the group of cards used for the same thing. Tick *Remember my choice* to keep the same pick every round. If its text is a passive, it works all the time. Its Movement sets the turn order, and it stays on your mat when you die.
 
-## The spaces on your mat
+## Around your mat
 
-Under the Willpower board, left to right: **Awaken**, **Miasma**, **Discard**, **Deck**. To the left of the mat: your **sleeve pile** and your **equipped Artifacts**.
+To the left of the Willpower board: your **Awaken** space, with your **sleeve pile** below it. To the right: your **equipped Artifacts**.
+
+Your **Miasma pile**, **Deck** and **Discard** aren't on the table: they're at the bottom corners of the screen, with their numbers. Your **life** is in the bar under your pawn.

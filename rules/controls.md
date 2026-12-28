@@ -8,13 +8,16 @@
 - <kbd>Space</kbd> — seat view on or off.
 - **Yellow frame** — out of your seat (bird view, board view, Willpower view) the screen gets a yellow frame with the view's name. **← Back** returns you to your seat.
 - **Read artifacts and sleeve tokens** — from the bird view, click an equipped Artifact or the top card of a sleeve pile to read it.
-- **Rotate stones** — two carved stones lie at the board's bottom-right corner; their arrows glow brighter when you point at the board. Click one to turn the board one hex side anticlockwise (left stone) or clockwise (right stone). The player areas stay where they are, and only your screen changes.
+- **Turn the board** — in the board view (click the board), the two round buttons at its lower corners turn it one hex side anticlockwise or clockwise. The player areas stay where they are, and only your screen changes.
 
 ## In your seat
 
 - **Move the mouse up and down** — look up at the board or down at your mat.
+- **Your pawn** — click a free hex to place it. During the first round you can still move it until you press Ready: drag it, or click it and then a free hex.
+- **Turn order** (top right) — the portraits show who plays, first to last, with the boss at the end. The big gold one with the arrow is playing now; dark ones have played or sit this round out. Click a player's portrait to take their seat.
 - **Click a card** — read it. Click it again (or press <kbd>Esc</kbd>) to put it back. Your equipped Artifacts can be read too.
 - **Picking what a card is used for** — while you read a card you can play, a small spinning prism sits beside each usable part (Attack, Defense, Movement, Spell). Point at a part to see what it does; click it to pick it.
+- **Corner counters** — left: Miasma still in your Miasma pile, and your Deck; right: your Discard. Point at one for details; click the Discard to read its top card. They show the player whose seat you're in. Life is in the bar under each miniature.
 - **Drag a card onto a Willpower slot** — play it and pick what it's used for. Drag it between hand cards to reorder your hand.
 - **Drag the coin** — set your Willpower.
 - **Click a Willpower board** — bird's-eye view on it.
@@ -28,7 +31,6 @@
 - **Scene** (<kbd>K</kbd>) — the scene's light, sky, table and effects.
 - **Rules** — this panel.
 - **Download** — save the campaign: setup (players, characters, board, scene), the game log, and the running match (turn, every player's cards, life, crystals and pawn, the boss and its AI deck, crystals on the board). A match in the middle of resolving is saved as it was at the last calm moment.
-- **Boss ▾** (top left) — show or hide the boss's armor card and AI card. The AI card shows the top card's back, or the revealed card during the boss's turn.
 
 ## Starting
 

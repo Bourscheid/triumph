@@ -28,4 +28,4 @@ The player who starts the campaign is the **host**: the game runs on their compu
 
 ## The game log
 
-Messages appear at the bottom left for a few seconds. Hover the log to see the last ones; click it to read everything that happened in this battle.
+Messages appear on the right, above Ready, for a few seconds. Hover the log to see the last ones; click it to read everything that happened in this battle.

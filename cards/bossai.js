@@ -155,6 +155,7 @@
     g.lineWidth = 5; g.strokeStyle = '#000'; g.lineCap = 'round'; g.stroke();
   }
 
+  // Resolves to where each numbered action was printed: [{ y, h }] in design units (the game marks the step being played).
   async function paintFront(g, card) {
     const ic = await icons(), k = s => tint(ic[s], '#000');
     g.clearRect(0, 0, W, H);
@@ -187,7 +188,9 @@
     const total = lines.reduce((t, l) => t + l.rows.length * s * 1.02 + s * GAP, 0) - s * GAP;
     let y = (top + bot) / 2 - total / 2 + s * 0.5;
     g.textAlign = 'left'; g.textBaseline = 'middle';
+    const steps = [];
     lines.forEach((l, i) => {
+      steps.push({ y: y - s * 0.72, h: l.rows.length * s * 1.02 + s * 0.4 });
       g.fillText(l.n, x0, y);
       l.rows.forEach((row, j) => g.fillText(row, x0 + l.ind, y + j * s * 1.02));
       y += l.rows.length * s * 1.02;
@@ -202,6 +205,7 @@
     g.fillText(String(card.players ?? ''), 252, 1196); people(g, 300, 1200, 74, '#000');
     g.fillText(String(card.draw ?? ''), 520, 1196); cardsIcon(g, 566, 1200, 92, '#000');
     g.restore();
+    return steps;
   }
 
   // Back ("verse") — seen while the card waits on top of the AI deck: target + attacked spaces (+ range)

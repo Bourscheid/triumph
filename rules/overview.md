@@ -7,8 +7,8 @@
 - A **character**. It decides your starter deck, and its card starts face up in your **Awaken** space.
 - A **deck** of Magic cards. Most cards have an **Attack**, a **Defense** and a **Movement** value, and some have a text. **Spell cards** (holographic border) have only a text: they can only be played as a Spell.
 - A **Willpower board** with 4 slots, and a coin, the Willpower token.
-- A **pawn** on the board, and a **life** die next to your mat.
-- **10 Miasma cards** on your Miasma space.
+- A **pawn** on the board, with your **life** in the bar under it.
+- **10 Miasma cards** in your Miasma pile: the purple orb at the bottom left.
 
 ## How you win
 

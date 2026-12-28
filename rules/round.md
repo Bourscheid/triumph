@@ -34,7 +34,7 @@ At the end of your turn:
 
 ## 3. The boss acts
 
-Its last revealed AI card goes to the bottom of the AI deck, then the top card flips. The boss follows its numbered actions in order: **target**, **move**, **attack**, **effect**. See *The boss*.
+Its last AI card goes to the bottom of the AI deck, then the next one turns over in the middle of the screen. The boss follows its numbered actions in order: **target**, **move**, **attack**, **effect**. See *The boss*.
 
 ## 4. Next round
 
@@ -47,11 +47,10 @@ The bottom of the revealed AI card sets up the next round:
 
 When your life reaches **0**, you die:
 
-1. Your **life die breaks**. It comes back when you revive.
-2. You **discard your hand** (Miasma cards in it go back to your Miasma pile).
-3. You lose all your **equipment** (equipped Artifacts) and your Willpower cards: they go to your Discard.
-4. You **shuffle your deck**.
-5. Your **Awaken card stays** where it is.
+1. You **discard your hand** (Miasma cards in it go back to your Miasma pile).
+2. You lose all your **equipment** (equipped Artifacts) and your Willpower cards: they go to your Discard.
+3. You **shuffle your deck**.
+4. Your **Awaken card stays** where it is.
 
 While dead you sit every round out, the boss can't target you, and your pawn stays on its hex as a pale ghost.
 

@@ -1,6 +1,6 @@
 # The boss
 
-The boss has three parts: its **miniature** on the board, its **armor card** (always shown under the turn summary; hover it to see it bigger) and its **AI deck**, which lies at the board's corner.
+Everything about the boss is on its **miniature**: a **life bar** under it and six floating **shields** around it. Its **AI cards** decide what it does; you see one only when its turn starts.
 
 ## Facing and sides
 
@@ -8,21 +8,20 @@ The boss stands on one hex and faces one of the six hexes around it. Those six h
 
 ## Armor and core
 
-The armor card shows an armor value for each side and the boss's **core**: its life left, counting down as it takes damage. A broken side lights its hex on the board **green**: attack from there to hit the core. See *Attack* for what happens when you hit it. More than one side can be broken at once; all of them come back after a core hit.
+Each **shield** stands on one side of the boss and shows that side's armor; the shields turn with the boss. Behind the armor is its **core**: the life in the bar. A broken side loses its shield and lights its hex on the board **green**: attack from there to hit the core. See *Attack* for what happens when you hit it. More than one side can be broken at once; all of them come back after a core hit.
 
-## The AI deck
+## Reading its next move
 
-The AI deck lies face down, and the back of its top card tells you the boss's next move: who it will target, which sides it attacks and how far. You can also read:
+The next AI card stays hidden, but the board warns you:
 
 - the **red hexes**: where it would attack from where it stands now;
-- the **eye** over a pawn: the player the card would target from here. The eye follows the pawns as they move, but the boss only turns toward its target during its own turn;
-- the deck itself: hover or click it to read the next card.
+- the **eye** over a pawn: the player it would target from here. The eye follows the pawns as they move, but the boss only turns toward its target during its own turn.
 
 These are a warning, not the whole turn: the boss may still turn and move before it strikes.
 
 ## The boss's turn
 
-The top AI card flips and its numbered actions happen in the printed order:
+Its AI card turns over in the middle of the screen and shows its steps one by one. Then it moves to the top of the screen and stays there while the boss acts, with the current step marked. The steps happen in the printed order:
 
 1. **Target** — the closest or the farthest pawn. Ties: the player with less life, then at random. The boss turns to face its target.
 2. **Move** — the printed number of hexes, along the card's arrow (forward = toward the target). Pawns in its way are pushed one hex; crystals in its way shatter.
