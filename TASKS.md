@@ -114,3 +114,7 @@ Playtest feedback, sorted by priority.
 - [ ] **Boss AI card reveal**
   Add a moment where the boss AI card is revealed.
 
+## Later
+
+- [ ] **Review turn order**
+  Decide how the players' order works. Today the lowest Movement on the Awaken card plays first and ties go in seat order, so Armatomata (1) always plays before Astruca (2).

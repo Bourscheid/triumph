@@ -26,7 +26,7 @@ Its AI card appears face down in the middle of the screen (the back shows its ta
 1. **Target** — the closest or the farthest pawn. Ties: the player with less life, then at random. The boss turns to face its target.
 2. **Move** — the printed number of hexes, along the card's arrow (forward = toward the target). Pawns in its way are pushed one hex; crystals in its way shatter.
 3. **Attack** — from each marked side, in a straight line as far as the range. Every pawn on those lines is hit; the hit itself doesn't move it, only an effect that says so does. **X** = the number of crystals on the board.
-4. **Effect** — what the card says: push the pawns it hit, place crystals, make a player lose their next turn…
+4. **Effect** — what the card says: push the pawns it hit, place crystals, make a player lose their next turn… "Each space my attack is directed at" means every free space on the attacked lines, from where the boss stands at that moment.
 
 ## Stunned
 

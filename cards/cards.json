@@ -299,7 +299,7 @@
       "type2": "",
       "type3": "",
       "type4": "",
-      "description": "Until next turn. +1 or -1 to a Defense.",
+      "description": "Until next turn. +1 or -1 to my Defense.",
       "logic": "spell: defense(±1)",
       "illustration": "",
       "starterDeck": "Armatomata"

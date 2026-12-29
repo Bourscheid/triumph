@@ -171,6 +171,7 @@
   #attrTip b { display: block; font: 600 var(--text-heading)/1.4 var(--font-ui); } #attrTip .note { color: var(--on-primary-70); margin-top: var(--space-6); font-size: var(--text-small); }
 
   /* ---- Ready (seat view): the main button; once ready it is a quiet outline with a tick ---- */
+  #aimSkip { width: auto; margin: 0; min-height: 3rem; padding: 0 var(--space-24); white-space: nowrap; box-shadow: var(--shadow-float); }
   #endTurn, #moveConfirm { width: auto; margin: 0; min-height: 3rem; padding: 0 var(--space-32); font-size: var(--text-heading); box-shadow: var(--shadow-float); }
   #endTurn { position: fixed; right: 26px; bottom: 26px; z-index: 4; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s var(--ease), background .2s; }
   #endTurn.show { opacity: 1; pointer-events: auto; transform: none; }
@@ -374,7 +375,7 @@
 </div>
 <div id="viewFrame"><div class="vfBar"><span class="vfName"></span><button type="button" class="g-bt inline primary" title="Back to your seat">Back</button></div>
   <div class="vfTurn"><button type="button" class="g-ib fill" data-turn="-1" aria-label="Turn the board anticlockwise" title="Turn the board anticlockwise"><svg class="g-i" viewBox="0 0 24 24"><g transform="matrix(-1 0 0 1 24 0)"><path d="M5.2 14.5A7.2 7.2 0 1 1 17.4 17"/><path d="M18.8 11.8l-1.2 5.6-5.4-1.4"/></g></svg></button><button type="button" class="g-ib fill" data-turn="1" aria-label="Turn the board clockwise" title="Turn the board clockwise"><svg class="g-i" viewBox="0 0 24 24"><path d="M5.2 14.5A7.2 7.2 0 1 1 17.4 17"/><path d="M18.8 11.8l-1.2 5.6-5.4-1.4"/></svg></button></div></div>
-<div id="moveUI"><div id="moveInfo"></div><button class="g-bt primary" id="moveConfirm">Confirm</button></div>
+<div id="moveUI"><div id="moveInfo"></div><button class="g-bt primary" id="moveConfirm">Confirm</button><button class="g-bt secondary" id="aimSkip" style="display:none"></button></div>
 <aside id="turnPanel" aria-label="Turn order"></aside>
 
 <script src="cards/bossai.js?v=182b437e"></script>
@@ -1891,7 +1892,7 @@ const Match = {
       const deckName = (this.characters && this.characters[i]) || STARTERS[i % STARTERS.length];
       const p = { area, index: i, deckName, deck: [], hand: [], slots: [null, null, null, null], awake: null, discard: [], miasma: [], turn: 1, ready: false, life: PLAYER_LIFE,
         resting: false, lostTurn: false, skipNext: false, crystals: [], artifacts: [], sleeve: [], taunt: false, untargetable: false, tempDef: 0, tempFlex: [], defBonus: 0, nextStun: false,
-        dead: false, reviveMax: REVIVE_MAX, sleevePlan: null };   // dead: at 0 life until a revival roll · sleevePlan: where this turn's sleeve tokens go · card-logic state (see Logic) · resting = not picked to play this turn (boss AI card) · skipNext = loses next turn
+        dead: false, reviveMax: REVIVE_MAX };   // dead: at 0 life until a revival roll · card-logic state (see Logic) · resting = not picked to play this turn (boss AI card) · skipNext = loses next turn
       const all = D.cards.filter(c => c.starterDeck === deckName);
       // the character card named after the starter deck (Armatomata, Astruca) starts awakened, face up
       const awakeData = all.find(c => c.name === deckName);
@@ -1935,7 +1936,7 @@ const Match = {
       players: this.players.map(p => ({
         index: p.index, deckName: p.deckName, life: p.life, turn: p.turn, ready: !!p.ready, resting: p.resting, lostTurn: p.lostTurn, skipNext: p.skipNext,
         taunt: p.taunt, untargetable: p.untargetable, tempDef: p.tempDef, tempFlex: p.tempFlex, defBonus: p.defBonus, nextStun: p.nextStun,
-        dead: !!p.dead, reviveMax: p.reviveMax, sleevePlan: p.sleevePlan || null,
+        dead: !!p.dead, reviveMax: p.reviveMax,
         tokenSlot: p.area.tokenSlot,
         deck: ids(p.deck), hand: ids(p.hand), discard: ids(p.discard), miasma: ids(p.miasma), artifacts: ids(p.artifacts), sleeve: ids(p.sleeve),
         slots: p.slots.map(card), awake: card(p.awake), crystals: p.crystals.length,
@@ -1954,7 +1955,7 @@ const Match = {
     if (S.matchNo) Campaign.matchNo = S.matchNo;
     S.players.forEach(sp => {
       const p = this.players.find(q => q.index === sp.index); if (!p) return;
-      ['life', 'turn', 'resting', 'lostTurn', 'skipNext', 'taunt', 'untargetable', 'tempDef', 'defBonus', 'nextStun', 'dead', 'reviveMax', 'sleevePlan'].forEach(k => { if (k in sp) p[k] = sp[k]; });
+      ['life', 'turn', 'resting', 'lostTurn', 'skipNext', 'taunt', 'untargetable', 'tempDef', 'defBonus', 'nextStun', 'dead', 'reviveMax'].forEach(k => { if (k in sp) p[k] = sp[k]; });
       p.tempFlex = sp.tempFlex || []; p.ready = !!p.resting;
       p.area.tokenSlot = sp.tokenSlot || 0; p.turnSlot = p.area.tokenSlot; p.shiftMiasma = [];
       const byId = new Map(), mias = [];
@@ -2413,7 +2414,6 @@ const Match = {
   // free slots; locked cards can't go back to the hand and the token can't go below them. Then draw back up to 5.
   endTurn(p = this.me) {
     if (!p) return;
-    p.sleevePlan = null;                              // tokens not used this turn stay in the sleeve
     if (p === this.me) this.cancel();
     // purify: Willpower slots left uncovered this turn — slot 2 purifies 2, slot 3 purifies 1 — clear Miasma from the hand
     const purify = (p.slots[1] ? 0 : 2) + (p.slots[2] ? 0 : 1);
@@ -2525,7 +2525,7 @@ const Match = {
   // play, the others rest; everyone draws `draw` cards.
   async beginTurn(nx) {
     const ep = this.epoch, alive = () => ep === this.epoch;
-    this.resolving = true;                            // revival rolls / sleeve questions first: nobody plays cards yet
+    this.resolving = true;                            // revival rolls first: nobody plays cards yet
     this.next = nx;
     this.players.forEach(p => { p.taunt = false; p.untargetable = false; p.tempDef = 0; p.tempFlex = []; p.defBonus = 0; });   // "until next turn" effects end
     for (const p of this.players.filter(q => q.dead)) { await this.reviveRoll(p, alive); if (!alive()) return; }
@@ -2542,7 +2542,6 @@ const Match = {
       (rest.length ? `. Sitting out: ${rest.map(p => p.deckName + (p.dead ? ' (dead)' : p.lostTurn ? ' (lost the turn)' : '')).join(', ')}` : '') +
       `. Everyone draws ${nx.draw} card${nx.draw === 1 ? '' : 's'}`);
     if (Play.active && this.me && this.me.resting && !this.me.dead) Fx.banner(`${this.me.area.player.name} rests`, this.me.lostTurn ? 'Hit by the boss: this player loses this turn.' : `The boss's card lets ${play.size} player${play.size === 1 ? '' : 's'} play this turn.`, null, 2600);
-    for (const p of [...play]) if (p.sleeve.length) { await wait(400); if (!alive()) return; await this.askSleeve(p, alive); if (!alive()) return; }
     this.resolving = false;
     this.seatGoal(); invalidate();
     if (this.players.every(p => p.ready)) { this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 1600)); }   // nobody can play
@@ -2551,7 +2550,7 @@ const Match = {
   // equipment go to the Discard (Miasma in the hand goes back to the Miasma pile); the deck is shuffled; the Awaken card
   // stays. A dead player sits every turn out, isn't a boss target, and their pawn stays on its hex as a ghost.
   async die(p) {
-    Object.assign(p, { dead: true, life: 0, reviveMax: REVIVE_MAX, taunt: false, untargetable: false, nextStun: false, sleevePlan: null, ready: true });
+    Object.assign(p, { dead: true, life: 0, reviveMax: REVIVE_MAX, taunt: false, untargetable: false, nextStun: false, ready: true });
     Sound.crack(); Sound.thud(1);
     this.deadLook(p, true);
     Fx.float(Pawns.top(p.pawn), `${p.deckName} dies`, 'hurt big', 2000);
@@ -2615,16 +2614,6 @@ const Match = {
       setStatus(`${p.deckName} stays dead (rolled ${roll}, needed 1–${need}). Next turn they revive on 1–${p.reviveMax}`);
       await wait(900); return;
     }
-  },
-  // sleeve tokens (Astruca): at the start of the turn the player says whether to spend them this turn and on what
-  async askSleeve(p, alive) {
-    const n = p.sleeve.length;
-    const c = await Ask.run(p, `Spend ${n} sleeve token${n === 1 ? '' : 's'}?`,
-      `+${n} to one of this turn's actions. Tokens you don't spend stay in the sleeve.`,
-      [{ id: 'attack', label: `+${n} Attack` }, { id: 'defense', label: `+${n} Defense` }, { id: 'movement', label: `+${n} Movement` }, { id: 'none', label: 'Not this turn', alt: true }]);
-    if (!alive()) return;
-    p.sleevePlan = c === 'none' ? null : c;
-    setStatus(c === 'none' ? `${p.deckName} keeps their ${n} sleeve token${n === 1 ? '' : 's'} for later` : `${p.deckName} will add +${n} to their ${c} this turn`);
   },
   // Stun / lost turn: the boss skips its next turn — no AI card is revealed (console: Triumph.Match.stunBoss())
   stunBoss() { BOSS.stunned = true; Fx.float(Boss.top(), 'Stunned', 'miss', 1600); setStatus(`${BOSS.name} is stunned and will skip its next turn`); invalidate(); },
@@ -2743,14 +2732,15 @@ const Match = {
     const logic = a.logic || [], free = (q, r) => Board.occ.has(Grid.key(q, r)) && !Pawns.taken(q, r) && !Crystals.has(q, r);
     for (const L of logic) {
       if (L === 'push1') for (const p of st.hits) {
-        const pw = p.pawn, away = HEX_DIRS.map(([dq, dr]) => [pw.q + dq, pw.r + dr]).filter(([q, r]) => free(q, r))
-          .sort((x, y) => hexDist(Boss.q, Boss.r, ...y) - hexDist(Boss.q, Boss.r, ...x))[0];
-        if (away && hexDist(Boss.q, Boss.r, ...away) > hexDist(Boss.q, Boss.r, pw.q, pw.r)) { Pawns.place(pw, ...away); Sound.thud(0.7); Fx.float(Pawns.top(pw), 'Pushed back', 'hurt', 1300); }
-        else Fx.float(Pawns.top(pw), "Can't be pushed", 'miss', 1300);
+        const pw = p.pawn, d = hexDist(Boss.q, Boss.r, pw.q, pw.r);     // straight back, away from the boss; at the edge it slides along it (pushPawn)
+        const [dq, dr] = inLine(Boss.q, Boss.r, pw.q, pw.r) ? [(pw.q - Boss.q) / d, (pw.r - Boss.r) / d]
+          : [...HEX_DIRS].sort((x, y) => hexDist(Boss.q, Boss.r, pw.q + y[0], pw.r + y[1]) - hexDist(Boss.q, Boss.r, pw.q + x[0], pw.r + x[1]))[0];
+        await this.pushPawn(pw, dq, dr);
         await wait(450);
       }
       if (L === 'crystalAttacked') {
-        for (const side of d.sides || []) { const h = Boss.sideHex(TriumphBossAI.SIDES.indexOf(side)); if (free(...h)) { Crystals.add(...h); await wait(160); } }
+        // every space the attack is directed at, from where the boss stands now (cards 003 and 004 move first)
+        for (const h of Boss.attackHexes(d.sides, +d.range || 1)) if (free(...h)) { Crystals.add(...h); await wait(160); }
       }
       if (L === 'crystalAdjacentHit') for (const p of st.hits) {
         const pw = p.pawn, spot = HEX_DIRS.map(([dq, dr]) => [pw.q + dq, pw.r + dr]).filter(([q, r]) => free(q, r))
@@ -2781,6 +2771,33 @@ const Match = {
     this.enemies().forEach(e => { const d = hexDist(pw.q, pw.r, e.q, e.r); if (d < bd) { bd = d; best = e; } });
     return best && { ...best, dist: bd };
   },
+  // Everything on the board a card's text can call a "target" (user's rule, 2026-12-29): the boss, crystals and the other
+  // players' pawns. Not the caster, the dead or an untargetable player. "In range" = on a straight line within the range.
+  boardTargets(p) {
+    const out = [{ kind: 'boss', name: BOSS.name, q: Boss.q, r: Boss.r, boss: true }];
+    Pawns.list.forEach(pw => { const o = pw.player; if (o !== p && pw.placed && !o.dead && !o.untargetable) out.push({ kind: 'ally', name: o.deckName, q: pw.q, r: pw.r, player: o }); });
+    Crystals.map.forEach((_, k) => { const [q, r] = k.split(',').map(Number); out.push({ kind: 'crystal', name: 'a crystal', q, r }); });
+    return out;
+  },
+  targetTop(t) { return t.boss ? Boss.top() : t.player ? Pawns.top(t.player.pawn) : W(Grid.hexCenter(t.q, t.r).setY(THICK + 1.4)); },   // floating text
+  // slides target t to hex (q, r), over whatever is in between (nothing shatters)
+  async slideTarget(t, q, r, ms) {
+    const ep = this.epoch;
+    if (t.kind === 'crystal') await Crystals.move(t.q, t.r, q, r, ms);
+    else {
+      const a = Grid.hexCenter(t.q, t.r).setY(THICK), b = Grid.hexCenter(q, r).setY(THICK);
+      if (t.boss) {
+        await Tweens.run(ms, k => { Boss.group.position.lerpVectors(a, b, easeInOut(k)); renderer.shadowMap.needsUpdate = true; });
+        if (ep === this.epoch) Boss.place(q, r, Boss.facing);
+      } else {
+        const pw = t.player.pawn, yaw = pw.yaw; pw.busy = true;
+        await Tweens.run(ms, k => { pw.off.copy(b).sub(a).multiplyScalar(easeInOut(k)); });
+        pw.off.set(0, 0, 0); pw.busy = false;
+        if (ep === this.epoch) { Pawns.place(pw, q, r, true); pw.yaw = yaw; pw.group.rotation.y = yaw; }
+      }
+    }
+    t.q = q; t.r = r;
+  },
   // what a pawn can attack: the boss and crystals, within reach in a straight line
   attackTargets(pw, reach) {
     const out = [];
@@ -2791,7 +2808,8 @@ const Match = {
   async doAttack(p, cards) {
     await BossPlan.settle();                          // the boss faces its current target before the armor side is read
     const pw = p.pawn, reach = Math.max(...cards.map(attackReach), ...Logic.passives(p, 'reach').map(o => Math.min(8, +o.args[0] || 1)));
-    const dmg = this.sum(cards, 'attack') + this.useSleeve(p, 'Attack');
+    const ep = this.epoch, base = this.sum(cards, 'attack'), dmg = base + await this.useSleeve(p, 'Attack', base);
+    if (ep !== this.epoch) return;
     const name = p.deckName, targets = this.attackTargets(pw, reach);
     let t = targets.length > 1 ? await Aim.run(p, targets, dmg, reach) : targets[0];
     if (!t) { const c = this.closestEnemy(pw); if (!c) return; t = { ...c, out: true }; }   // nothing in reach: swings at the boss anyway
@@ -2810,10 +2828,11 @@ const Match = {
         : `${name}'s attack misses: ${t.name} is ${t.dist} hex${t.dist === 1 ? '' : 'es'} away${straight ? '' : ' and not in a straight line'}, but the attack only reaches ${reach}`);
       await wait(2200); AttackLines.hide(); return;
     }
-    // area cards: the targets adjacent to the one attacked (boss, crystals — other players are never hit)
-    //   hitAdjacent → each takes the full damage · splitAdjacent → the damage is split equally (rounded down) among all
+    // area cards: the targets adjacent to the one attacked (boss, crystals, other players' pawns — never the attacker)
+    //   hitAdjacent → each takes the full damage · splitAdjacent → the player picks who shares it, equally (rounded down)
     const full = cards.some(c => Logic.has(c, 'attack', 'hitAdjacent')), split = cards.some(c => Logic.has(c, 'attack', 'splitAdjacent'));
-    const extra = full || split ? this.adjacentTargets(t) : [];
+    let extra = full || split ? this.adjacentTargets(t, p) : [];
+    if (split && !full && extra.length) { extra = await this.chooseSplit(p, t, extra, dmg); if (ep !== this.epoch) return; }
     const each = split && !full && extra.length ? Math.floor(dmg / (1 + extra.length)) : dmg;
     if (extra.length) {
       Fx.ring(W(Grid.hexCenter(t.q, t.r).setY(THICK + 0.05)), '#ffb36b', 900);
@@ -2821,14 +2840,27 @@ const Match = {
       await wait(500);
     }
     // the boss's armor side is read from where the blow comes from: the attacker for the main target, the main target's hex for a splash
-    await this.hitTarget(p, t, each, Boss.sideOf(pw.q, pw.r));
-    for (const e of extra) { await wait(350); await this.hitTarget(p, e, each, Boss.sideOf(t.q, t.r)); }
-    await this.afterHit(p, cards, [t, ...extra].some(x => x.boss));
+    let landed = await this.hitTarget(p, t, each, Boss.sideOf(pw.q, pw.r));      // true = armor broken or core hit
+    for (const e of extra) { await wait(350); if (ep !== this.epoch) return; landed = await this.hitTarget(p, e, each, Boss.sideOf(t.q, t.r)) || landed; }
+    if (ep !== this.epoch) return;
+    await this.afterHit(p, cards, !!landed);
     await wait(900);
   },
-  // targets next to hex t (not t itself): the boss and crystals. Never pawns.
-  adjacentTargets(t) {
-    const out = [];
+  // Bestilhaço: click the targets that share the damage (again to take one out), then Done; the view shows the split
+  async chooseSplit(p, t, near, dmg) {
+    const ep = this.epoch, picked = new Set();
+    for (;;) {
+      const n = 1 + picked.size, each = Math.floor(dmg / n);
+      const c = await Aim.run(p, near.map(e => ({ ...e, on: picked.has(e.q + ',' + e.r) })), dmg, 1, { goal: 'Click who shares the damage, then Done', status: 'who shares the damage',
+        info: `${p.deckName} · Attack ${dmg} on ${n} target${n === 1 ? '' : 's'}: ${each} each`, skip: 'Done', keep: true });
+      if (ep !== this.epoch) return [];
+      if (!c) return near.filter(e => picked.has(e.q + ',' + e.r));
+      const k = c.q + ',' + c.r; if (!picked.delete(k)) picked.add(k);
+    }
+  },
+  // targets next to hex t (not t itself): the boss, crystals and the pawns of players other than p, the attacker
+  adjacentTargets(t, p) {
+    const out = this.boardTargets(p).filter(o => o.kind === 'ally' && hexDist(o.q, o.r, t.q, t.r) === 1);
     HEX_DIRS.forEach(([a, b]) => {
       const q = t.q + a, r = t.r + b;
       if (q === Boss.q && r === Boss.r && t.kind !== 'boss' && !t.boss) out.push({ kind: 'boss', name: BOSS.name, q, r, boss: true });
@@ -2843,12 +2875,14 @@ const Match = {
       setStatus(`${p.deckName} breaks a crystal and collects it (${p.crystals.length} so far)`);
       await wait(1100); return;
     }
-    if (dmg < 1) { Fx.float(Boss.top(), 'No damage', 'miss', 1200); await wait(500); return; }
-    await this.hitBoss(p, dmg, side);
+    if (dmg < 1) { Fx.float(t.kind === 'ally' ? Pawns.top(t.player.pawn) : Boss.top(), 'No damage', 'miss', 1200); await wait(500); return; }
+    if (t.kind === 'ally') { Pawns.shake(t.player.pawn, Grid.hexCenter(p.pawn.q, p.pawn.r)); await this.attackPlayer(t.player, dmg, p.deckName, p); return; }
+    return this.hitBoss(p, dmg, side);
   },
   // Armor: each side of the boss has its own. Attack from the side's space (or that direction, with reach):
   //   side broken → core exposed: full damage to the boss's life, then every armor regenerates
   //   attack < armor → nothing · attack = armor → it breaks · attack > armor → it breaks + the excess becomes Miasma
+  // returns true when the blow gets through (armor broken or core hit)
   async hitBoss(p, dmg, side) {
     const sname = SIDE_NAMES[side], v = BOSS.armor[side], name = p.deckName, t = { name: BOSS.name };
     if (BOSS.broken[side]) {
@@ -2865,6 +2899,7 @@ const Match = {
       Fx.float(Boss.top(), `${sname} armor ${v} holds`, 'miss', 1600); Vitals.bump(side);
       Sound.clank();
       setStatus(`${name} attacks ${t.name}'s ${sname.toLowerCase()} armor with ${dmg}, but it takes ${v} to break it — no effect`);
+      return false;
     } else {
       BOSS.broken[side] = true; Boss.updateArmor(); Boss.crack();
       Fx.ring(Boss.top().setY(THICK + 0.05), '#5cff9d', 800);
@@ -2876,9 +2911,12 @@ const Match = {
         await wait(miasmaTime(this.generateMiasma(p, dmg - v, `excess damage · ${dmg} vs armor ${v}`).length));
       }
     }
+    return true;
   },
   async doDefense(p, cards) {
-    p.defBonus += this.useSleeve(p, 'Defense');
+    const ep = this.epoch, bonus = await this.useSleeve(p, 'Defense', this.sum(cards, 'defense') + this.extraDefense(p));
+    if (ep !== this.epoch) return;
+    p.defBonus += bonus;
     const v = this.sum(cards, 'defense') + this.extraDefense(p);
     cards.forEach(c => { if (!c.locked && c.zone !== 'awake') { c.locked = true; if (c.faceTex) paintCardFace(c); } });   // the Awaken card never locks
     Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#b9a4ff');
@@ -2888,7 +2926,8 @@ const Match = {
     await wait(1100);
   },
   async doMove(p, cards) {
-    const v = this.sum(cards, 'movement') + this.useSleeve(p, 'Movement');
+    const ep = this.epoch, base = this.sum(cards, 'movement'), v = base + await this.useSleeve(p, 'Movement', base);
+    if (ep !== this.epoch) return;
     if (v <= 0) return;
     await Move.run(p, v);
   },
@@ -2923,12 +2962,14 @@ const Match = {
     setStatus(`${p.deckName} equips ${c.data.name} — it now works every turn`);
     await wait(1300);
   },
-  // Sleeve pile (Astruca): its tokens add to the player's next standard action (Attack / Defense / Movement); then the
-  // sleeve goes to the Discard. Returns the bonus (0 when the pile is empty).
-  // Spent only on the attribute the player picked at the start of the turn (`p.sleevePlan`, see askSleeve).
-  useSleeve(p, what) {
-    const n = p.sleeve.length; if (!n || p.sleevePlan !== what.toLowerCase()) return 0;
-    p.sleevePlan = null;
+  // Sleeve pile (Astruca): right before each Attack / Defense / Movement the player says whether to add its tokens to it;
+  // then the sleeve goes to the Discard. Returns the bonus (0: empty, or kept for later).
+  async useSleeve(p, what, base) {
+    const n = p.sleeve.length, ep = this.epoch; if (!n) return 0;
+    const c = await Ask.run(p, `Add your ${n} sleeve token${n === 1 ? '' : 's'} to this ${what}?`, `${what} ${base} becomes ${base + n}. Tokens you keep stay in the sleeve.`,
+      [{ id: 'use', label: `${what} ${base + n}` }, { id: 'keep', label: 'Keep them', alt: true }]);
+    if (ep !== this.epoch) return 0;
+    if (c !== 'use') { setStatus(`${p.deckName} keeps their ${n} sleeve token${n === 1 ? '' : 's'} for later`); return 0; }
     const cards = p.sleeve.splice(0);
     cards.forEach((c, k) => { p.discard.push(c); this.fly(c, 'discard', 200 + k * 140, { dur: 700, arc: 1.4, spin: Math.PI }); });
     SleeveDie.update(p);
@@ -2937,29 +2978,25 @@ const Match = {
     return n;
   },
   // after an attack lands on the boss: the card's `attack:` effects (Balastra's Miasma) and a pending "next attack stuns"
-  async afterHit(p, cards, bossHit = true) {
+  async afterHit(p, cards, landed = true) {
     for (const c of cards) for (const o of Logic.parse(c.data).attack) {
       if (o.op === 'miasma') { await wait(500); await wait(miasmaTime(this.generateMiasma(p, +o.args[0] || 1, `${c.data.name}`).length)); }
     }
-    // only the boss can be stunned (a crystal hit keeps it pending)
-    if (p.nextStun && bossHit && BOSS.life > 0) { p.nextStun = false; await wait(400); this.stunBoss(); await wait(900); }
+    // Saltorque: the stun needs an attack that breaks armor or hits the core; until then it stays pending
+    if (p.nextStun && landed && BOSS.life > 0) { p.nextStun = false; await wait(400); this.stunBoss(); await wait(900); }
   },
   // passive Defense (equipped artifacts, the awakened card) + "until next turn" bonuses
   // fixed part only (+N); "±N" bonuses (Modulata, Protejusta) are decided against the attack by flexDefense
   extraDefense(p) { return Logic.passives(p, 'defense').reduce((t, o) => t + (isFlex(o.args[0]) ? 0 : parseInt(o.args[0]) || 0), 0) + p.tempDef + p.defBonus; },
   // the ±N bonuses in force for p: the equipped / awakened cards' passives + Protejusta-type spells this turn
   flexBonuses(p) { return [...Logic.passives(p, 'defense').filter(o => isFlex(o.args[0])).map(o => Math.abs(parseInt(o.args[0].replace(/[±+\-\/]+/g, '')) || 1)), ...p.tempFlex]; },
-  // pick + or − for each ±N bonus: with a reflect effect, make Defense equal the attack if any choice can; otherwise
-  // (or if none can) the highest Defense. Returns { total, signs }.
+  // Each ±N bonus is set to bring Defense as close to the attack as it can (user's rule): an exact match takes no damage,
+  // no Miasma for excess Defense, and lets Armatomata reflect. Already equal → left alone. A tie goes to the higher Defense.
   flexDefense(p, base, dmg) {
-    const fx = this.flexBonuses(p); if (!fx.length) return { total: 0, signs: [] };
-    const reflect = Logic.passives(p, 'reflectOnEqualDefense').length > 0;
-    let best = null;
-    for (let m = 0; m < 1 << fx.length; m++) {
-      const signs = fx.map((n, k) => (m >> k & 1 ? -n : n)), total = signs.reduce((a, b) => a + b, 0);
-      const score = (reflect && base + total === dmg && dmg > 0 ? 1000 : 0) + total;
-      if (!best || score > best.score) best = { score, total, signs };
-    }
+    let best = { total: 0, signs: [] };
+    const off = b => Math.abs(Math.max(0, base + b.total) - dmg);
+    this.flexBonuses(p).reduce((list, n) => list.flatMap(b => [b, { total: b.total + n, signs: [...b.signs, n] }, { total: b.total - n, signs: [...b.signs, -n] }]), [best])
+      .forEach(b => { const d = off(b) - off(best); if (d < 0 || (d === 0 && (b.total > best.total || (b.total === best.total && b.signs.length < best.signs.length)))) best = b; });
     return best;
   },
   // who the boss may pick as a target: never an untargetable player; a taunting player first
@@ -2968,9 +3005,10 @@ const Match = {
     const taunt = ok.filter(pw => pw.player.taunt);
     return taunt.length ? taunt : ok;
   },
-  // An enemy attacks player p for dmg: Defense cards on their Willpower (locked or not) absorb it and are used up
-  // (to the Discard); excess damage hits the player's life. Called by the boss once its AI exists (console for now).
-  async attackPlayer(p, dmg, from = BOSS.name) {
+  // Player p is attacked for dmg: every Defense card on their Willpower (locked or not) absorbs it and is used up (to the
+  // Discard). Damage left over hits their life; Defense left over becomes Miasma (user's rule, 2026-12-29).
+  // by = the player attacking (an area card), null = the boss.
+  async attackPlayer(p, dmg, from = BOSS.name, by = null) {
     const pw = p.pawn, def = p.slots.filter(c => c && c.action === 'defense');
     const base = this.sum(def, 'defense') + this.extraDefense(p);   // + artifacts / bonuses
     const flex = this.flexDefense(p, base, dmg), dv = Math.max(0, base + flex.total);
@@ -2987,10 +3025,17 @@ const Match = {
       this.arrange(p); this.lit = null;
     }
     if (dv > 0 && dv === dmg && Logic.passives(p, 'reflectOnEqualDefense').length) {   // Armatomata: Defense = attack → reflected to the core
-      BOSS.life = Math.max(0, BOSS.life - dmg); Boss.hit();
-      Fx.float(Boss.top(), `Reflected −${dmg}`, 'dmg big', 1700); Sound.clank(); Sound.thud(1);
-      setStatus(`${p.deckName} reflects ${dmg} damage to ${BOSS.name}'s core (Defense ${dv} = attack ${dmg}) · ${BOSS.life}/${BOSS.maxLife}`);
-      await wait(900);
+      if (by) {
+        by.life = Math.max(0, by.life - dmg); Pawns.shake(by.pawn, Grid.hexCenter(pw.q, pw.r));
+        Fx.float(Pawns.top(by.pawn), `Reflected −${dmg}`, 'hurt big', 1700); Sound.clank(); Sound.thud(1);
+        setStatus(`${p.deckName} reflects ${dmg} damage back to ${by.deckName} (Defense ${dv} = attack ${dmg}) · life ${by.life}`);
+        await wait(900); if (by.life <= 0 && !by.dead) await this.die(by);
+      } else {
+        BOSS.life = Math.max(0, BOSS.life - dmg); Boss.hit();
+        Fx.float(Boss.top(), `Reflected −${dmg}`, 'dmg big', 1700); Sound.clank(); Sound.thud(1);
+        setStatus(`${p.deckName} reflects ${dmg} damage to ${BOSS.name}'s core (Defense ${dv} = attack ${dmg}) · ${BOSS.life}/${BOSS.maxLife}`);
+        await wait(900);
+      }
     }
     if (excess > 0) {
       p.life = Math.max(0, p.life - excess);
@@ -3002,6 +3047,7 @@ const Match = {
     } else {
       Fx.float(Pawns.top(pw), 'Blocked', 'def', 1400);
       setStatus(`${from} attacks ${p.deckName} for ${dmg}, but Defense ${dv} blocks all of it`);
+      if (dv > dmg && dmg > 0) { await wait(700); await wait(miasmaTime(this.generateMiasma(p, dv - dmg, `excess defense · ${dv} vs attack ${dmg}`).length)); }
     }
     invalidate();
     await wait(900);
@@ -5270,9 +5316,9 @@ const Pawns = {
 //   attack: op(args)       → applies when the card is in an Attack group
 //   spell: op(args)        → runs when the card is played as a Spell (or picked as the Awaken card's free Spell)
 //   passive: op(args)      → in force while the card is equipped (artifact) or awakened
-// attack ops : reach(N) · hitAdjacent · splitAdjacent (targets next to the one attacked: boss, crystals — never players) · miasma(N)
+// attack ops : reach(N) · hitAdjacent · splitAdjacent (targets next to the one attacked: boss, crystals, other players) · miasma(N)
 // spell ops  : taunt · untargetable · defense(+N | ±N) · purify(N) · discardHand · sleeve · leap · nextAttackStuns · pull(N) · push(N)
-// passive ops: reach(N) · defense(+N | ±N: + or − picked against each attack, to reflect when possible) · reflectOnEqualDefense
+// passive ops: reach(N) · defense(+N | ±N: + or − picked to match each attack) · reflectOnEqualDefense
 const Logic = {
   cache: new WeakMap(),
   parse(data) {
@@ -5296,7 +5342,7 @@ const SPELLS = {
   async taunt(p) { p.taunt = true; Fx.float(Pawns.top(p.pawn), 'Taunt · the boss targets me', 'hurt', 1700); Sound.clank(); setStatus(`${p.deckName} draws the boss's attention until next turn`); await wait(900); },
   // I become untargetable until next turn
   async untargetable(p) { p.untargetable = true; Fx.float(Pawns.top(p.pawn), 'Untargetable', 'move', 1700); Sound.whoosh(0.5, 0.14); setStatus(`${p.deckName} can't be targeted by the boss until next turn`); await wait(900); },
-  // ±N / +N Defense until next turn. "±N" is decided when the attack comes (to match it for a reflect, else +N)
+  // ±N / +N Defense until next turn. "±N" is decided when the attack comes, to match it
   async defense(p, c, n = '+1') {
     if (isFlex(n)) { const v = Math.abs(parseInt(String(n).replace(/[±+\-\/]+/g, '')) || 1); p.tempFlex.push(v); Fx.float(Pawns.top(p.pawn), `Defense ±${v} until next turn`, 'def', 1700); }
     else { const v = parseInt(n) || 0; p.tempDef += v; Fx.float(Pawns.top(p.pawn), `Defense ${v >= 0 ? '+' : ''}${v} until next turn`, 'def', 1700); }
@@ -5328,46 +5374,64 @@ const SPELLS = {
     setStatus(`${p.deckName} puts ${c.data.name} in the sleeve (${p.sleeve.length} token${p.sleeve.length === 1 ? '' : 's'}) — +${p.sleeve.length} to their next Attack, Defense or Movement`);
     await wait(1000);
   },
-  // I leap to a free space adjacent to the boss: the player clicks which one (a synced choice, Aim)
+  // I leap to a free space adjacent to any target (boss, crystal, another player): the player clicks which space
   async leap(p) {
-    const pw = p.pawn;
-    const free = HEX_DIRS.map(([a, b]) => [Boss.q + a, Boss.r + b]).filter(h => Pawns.valid(pw, ...h));
-    if (!free.length) { Fx.float(Pawns.top(pw), 'No room next to the boss', 'miss', 1400); await wait(800); return; }
-    const ep = this.epoch, pick = free.length === 1 ? { q: free[0][0], r: free[0][1] }
-      : await Aim.run(p, free.map(([q, r]) => ({ q, r })), 0, 0, { goal: 'Click where to leap', info: `${p.deckName} · Leap next to ${BOSS.name}`, status: 'where to leap', color: '#2fe6b4' });
+    const pw = p.pawn, ep = this.epoch, near = this.boardTargets(p), free = [];
+    near.forEach(t => HEX_DIRS.forEach(([a, b]) => { const q = t.q + a, r = t.r + b;
+      if (Pawns.valid(pw, q, r) && !(q === pw.q && r === pw.r) && !free.some(h => h.q === q && h.r === r)) free.push({ q, r }); }));
+    if (!free.length) { Fx.float(Pawns.top(pw), 'No room next to a target', 'miss', 1400); await wait(800); return; }
+    const pick = await Aim.run(p, free, 0, 0, { goal: 'Click where to leap', info: `${p.deckName} · Leap next to a target`, status: 'where to leap', color: '#2fe6b4', skip: "Don't leap" });
+    if (ep !== this.epoch || !pick) return;
+    await wait(500);                                  // the camera is back at the seat
     if (ep !== this.epoch) return;
-    const to = [pick.q, pick.r]; if (free.length > 1) await wait(500);                  // the camera is back at the seat
-    if (ep !== this.epoch) return;
-    const a = pw.pos.clone(), b = Grid.hexCenter(...to).setY(THICK);
+    const a = pw.pos.clone(), b = Grid.hexCenter(pick.q, pick.r).setY(THICK);
     pw.busy = true; Sound.whoosh(0.5, 0.18);
     await Tweens.run(520, t => { pw.off.copy(b).sub(a).multiplyScalar(easeInOut(t)); pw.off.y = Math.sin(Math.PI * t) * 1.6; });
-    pw.off.set(0, 0, 0); Pawns.place(pw, ...to, true); pw.busy = false; Sound.thud(0.9);
-    setStatus(`${p.deckName} leaps next to ${BOSS.name}`); await wait(500);
+    pw.off.set(0, 0, 0); Pawns.place(pw, pick.q, pick.r, true); pw.busy = false; Sound.thud(0.9);
+    const to = near.find(t => t.boss && hexDist(t.q, t.r, pick.q, pick.r) === 1) || near.find(t => hexDist(t.q, t.r, pick.q, pick.r) === 1);
+    setStatus(`${p.deckName} leaps next to ${to.name}`); await wait(500);
   },
   // my next attack stuns (the boss loses its next turn)
   async nextAttackStuns(p) { p.nextStun = true; Fx.float(Pawns.top(p.pawn), 'Next attack stuns', 'def', 1600); await wait(700); },
-  // I pull a target within Range N (a straight line) to the space next to me. Ignores obstacles.
+  // I pull a target within Range N (a straight line): the player clicks it, it slides over any obstacle and stops in front of
+  // me (the first free space on the line)
   async pull(p, c, n = '4') {
-    const pw = p.pawn, d = hexDist(pw.q, pw.r, Boss.q, Boss.r);
-    if (!(d >= 2 && d <= (+n || 4) && inLine(pw.q, pw.r, Boss.q, Boss.r))) { Fx.float(Pawns.top(pw), d === 1 ? 'Already adjacent' : `No target in Range ${n}`, 'miss', 1500); await wait(900); return; }
-    const sq = (Boss.q - pw.q) / d, sr = (Boss.r - pw.r) / d;
-    Fx.float(Boss.top(), 'Pulled', 'hurt', 1300); Sound.whoosh(0.7, 0.2);
-    for (let k = d - 1; k >= 1; k--) await Boss.walk(pw.q + sq * k, pw.r + sr * k);   // slides along the line (a crystal on the way shatters)
-    Pawns.faceBoss(pw); setStatus(`${p.deckName} pulls ${BOSS.name} next to them`); await wait(400);
+    const pw = p.pawn, ep = this.epoch, N = +n || 4;
+    const list = this.boardTargets(p).filter(t => inReach(pw.q, pw.r, t.q, t.r, N)).map(t => {
+      const d = hexDist(pw.q, pw.r, t.q, t.r), sq = (t.q - pw.q) / d, sr = (t.r - pw.r) / d;
+      for (let k = 1; k < d; k++) { const q = pw.q + sq * k, r = pw.r + sr * k; if (Board.occ.has(Grid.key(q, r)) && !Pawns.taken(q, r)) return { ...t, to: [q, r], d: d - k }; }
+      return null;
+    }).filter(Boolean);
+    if (!list.length) { Fx.float(Pawns.top(pw), `Nothing to pull in Range ${N}`, 'miss', 1500); await wait(900); return; }
+    const t = await Aim.run(p, list, 0, 0, { goal: 'Click what to pull', info: `${p.deckName} · Pull a target · Range ${N}`, status: 'what to pull', skip: "Don't pull" });
+    if (ep !== this.epoch || !t) return;
+    await wait(500); if (ep !== this.epoch) return;
+    Fx.float(this.targetTop(t), 'Pulled', 'hurt', 1300); Sound.whoosh(0.7, 0.2);
+    await this.slideTarget(t, ...t.to, 260 + 140 * t.d); if (ep !== this.epoch) return;
+    Sound.thud(0.9); Pawns.faceHex(pw, t.q, t.r); setStatus(`${p.deckName} pulls ${t.name}`); await wait(400);
   },
-  // I push the adjacent target N spaces. If it collides with an obstacle (board edge, a pawn, a crystal), it is stunned.
+  // I push an adjacent target N spaces straight away from me: the player clicks which. If it collides with an obstacle (board
+  // edge, boss, pawn, crystal) it is stunned: the boss or a player loses its next turn, a crystal just stops.
   async push(p, c, n = '3') {
-    const pw = p.pawn;
-    if (hexDist(pw.q, pw.r, Boss.q, Boss.r) !== 1) { Fx.float(Pawns.top(pw), 'No adjacent target', 'miss', 1400); await wait(900); return; }
-    const dq = Boss.q - pw.q, dr = Boss.r - pw.r; let moved = 0, hitWall = false;
-    Fx.float(Boss.top(), 'Pushed', 'hurt', 1300);
+    const pw = p.pawn, ep = this.epoch, list = this.boardTargets(p).filter(t => hexDist(pw.q, pw.r, t.q, t.r) === 1);
+    if (!list.length) { Fx.float(Pawns.top(pw), 'No adjacent target', 'miss', 1400); await wait(900); return; }
+    const t = await Aim.run(p, list, 0, 0, { goal: 'Click what to push', info: `${p.deckName} · Push a target ${n} spaces`, status: 'what to push', skip: "Don't push" });
+    if (ep !== this.epoch || !t) return;
+    await wait(500); if (ep !== this.epoch) return;
+    const dq = t.q - pw.q, dr = t.r - pw.r; let moved = 0, hit = false;
+    Pawns.faceHex(pw, t.q, t.r); Fx.float(this.targetTop(t), 'Pushed', 'hurt', 1300); Sound.whoosh(0.5, 0.16);
     for (let k = 0; k < (+n || 3); k++) {
-      const q = Boss.q + dq, r = Boss.r + dr;
-      if (!Board.occ.has(Grid.key(q, r)) || Crystals.has(q, r) || Pawns.list.some(o => o.placed && o.q === q && o.r === r)) { hitWall = true; break; }
-      await Boss.walk(q, r); moved++;
+      const q = t.q + dq, r = t.r + dr;
+      if (!Board.occ.has(Grid.key(q, r)) || Pawns.taken(q, r)) { hit = true; break; }
+      await this.slideTarget(t, q, r, 220); if (ep !== this.epoch) return;
+      moved++;
     }
-    if (hitWall) { Boss.crack(); Sound.thud(1); this.stunBoss(); }
-    setStatus(`${p.deckName} pushes ${BOSS.name} ${moved} space${moved === 1 ? '' : 's'}` + (hitWall ? ' — it collides and is stunned' : '')); await wait(600);
+    if (hit) {
+      Sound.thud(1);
+      if (t.boss) { Boss.crack(); this.stunBoss(); }
+      else if (t.player) { t.player.skipNext = true; Pawns.shake(t.player.pawn, Grid.hexCenter(pw.q, pw.r)); Fx.float(Pawns.top(t.player.pawn), 'Stunned · loses next turn', 'hurt big', 1800); }
+    }
+    setStatus(`${p.deckName} pushes ${t.name} ${moved} space${moved === 1 ? '' : 's'}` + (hit ? t.kind === 'crystal' ? ' until it hits an obstacle' : ' — it collides and is stunned' : '')); await wait(600);
   },
 };
 // The sleeve pile's counter: a small die on top of the pile showing how many tokens are in it
@@ -6122,6 +6186,7 @@ const Move = {
   cancel() { if (this.st) { const pw = this.st.pw; pw.busy = false; pw.off.set(0, 0, 0); this.finish(); } },
 };
 $('moveConfirm').addEventListener('click', () => Move.confirm());
+$('aimSkip').addEventListener('click', () => Aim.choose(-1));
 
 // The hexes a player's attack covers from where the pawn stands (6 straight lines, up to its reach): shown when it misses
 const AttackLines = {
@@ -6170,26 +6235,34 @@ const Ask = {
   cancel() { this.st = null; $('askUI').classList.remove('show'); },
 };
 
+const AIM_RING = new THREE.RingGeometry(R * 0.9, R, 64);
 const Aim = {
   st: null, press: null, group: null,
-  // o (a choice that isn't an attack: the leap) = { goal, info, status, color }
+  // o (a card's choice, not a plain attack) = { goal, info, status, color, skip: label of a button that answers null, keep: the board view
+  // stays for the next choice }. A target with `on` is already picked (green).
   run(p, targets, dmg, reach, o = {}) {
     return new Promise(res => {
-      if (!(Play.active && Play.seat === p.index) && Net.canSit(p.index)) Play.enter(p.index);
-      this.st = { p, targets, res, hover: null, place: !!o.goal };
+      const kept = this.kept && Bird.on; this.kept = false;
+      if (!kept && !(Play.active && Play.seat === p.index) && Net.canSit(p.index)) Play.enter(p.index);
+      this.st = { p, targets, res, hover: null, place: !!o.goal, skip: !!o.skip, keep: !!o.keep };
       const box = new THREE.Box3();
       [...targets, p.pawn].forEach(t => { const c = Grid.hexCenter(t.q, t.r); box.expandByPoint(c.clone().addScalar(1.8 * R)); box.expandByPoint(c.addScalar(-1.8 * R)); });
-      Bird.enter('board', null, box);
+      if (!kept) Bird.enter('board', null, box);
       this.group = new THREE.Group(); boardInner.add(this.group);
       this.cells = targets.map(t => {
-        const col = o.color || (t.boss ? '#ff3b5c' : '#7fb4ff');
+        const col = t.on ? '#4fe08a' : o.color || (t.boss ? '#ff3b5c' : t.kind === 'ally' ? '#ffd27a' : '#7fb4ff');
         const m = new THREE.Mesh(MOVE_HEX, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o.goal ? 0.5 : 0.25, depthWrite: false, toneMapped: false }));
         m.position.copy(Grid.hexCenter(t.q, t.r)).setY(THICK + 0.02); m.renderOrder = 3;
         const e = new THREE.LineLoop(MOVE_EDGE, new THREE.LineBasicMaterial({ color: col, toneMapped: false })); e.position.y = 0.003; m.add(e);
+        if (t.kind) {                                 // a target: its base hides most of the hex, so a ring stands out around it
+          const g = new THREE.Mesh(AIM_RING, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, toneMapped: false }));
+          g.rotation.x = -Math.PI / 2; g.position.y = 0.01; g.renderOrder = 6; g.userData.k = t.boss ? 1.32 : 0.86; g.scale.setScalar(g.userData.k); m.add(g); m.userData.ring = g;
+        }
         this.group.add(m); return m;
       });
       $('moveInfo').innerHTML = `${o.info ? esc(o.info) : `${esc(p.deckName)} · Attack <b>${dmg}</b> · reach ${reach}`}<br>${Net.mine(p) ? '' : `${esc(p.area.player.name)} is choosing…`}`;
       $('moveConfirm').style.display = 'none'; $('moveUI').classList.add('show');
+      $('aimSkip').style.display = o.skip && Net.mine(p) ? '' : 'none'; $('aimSkip').textContent = o.skip || '';
       if (Net.mine(p)) setGoal(o.goal || 'Click what to attack'); else setStatus(`${p.deckName} is choosing ${o.status || 'what to attack'}`);
       invalidate();
     });
@@ -6202,7 +6275,7 @@ const Aim = {
   },
   hover() {
     const i = pointerIn ? this.target() : -1;
-    if (i !== this.st.hover) { this.st.hover = i; this.cells.forEach((m, k) => { m.material.opacity = this.st.place ? (k === i ? 0.95 : 0.5) : k === i ? 0.6 : 0.25; }); if (i >= 0) Sound.tick(1.2, 0.05); invalidate(); }
+    if (i !== this.st.hover) { this.st.hover = i; this.cells.forEach((m, k) => { m.material.opacity = this.st.place ? (k === i ? 0.95 : 0.5) : k === i ? 0.6 : 0.25; const g = m.userData.ring; if (g) g.scale.setScalar(g.userData.k * (k === i ? 1.1 : 1)); }); if (i >= 0) Sound.tick(1.2, 0.05); invalidate(); }
     cv.style.cursor = i >= 0 ? (this.st.place ? 'pointer' : 'crosshair') : ''; ring.visible = false; Tip.set(0);
   },
   click() {
@@ -6211,19 +6284,20 @@ const Aim = {
   },
   // target i of the list — a player move (sent to everyone online)
   choose(i) {
-    const s = this.st; if (!s || !s.targets[i]) return;
-    const t = s.targets[i];
+    const s = this.st; if (!s || (i === -1 ? !s.skip : !s.targets[i])) return;   // -1 = the button
+    const t = i === -1 ? null : s.targets[i];
     this.finish(); Sound.tick(1.4, 0.07);
-    if (Bird.on) Bird.exit(); else if (Net.canSit(s.p.index)) Play.enter(s.p.index);
+    if (s.keep && t) this.kept = true;
+    else if (Bird.on) Bird.exit(); else if (Net.canSit(s.p.index)) Play.enter(s.p.index);
     s.res(t);
   },
   finish() {
     Chat.unpin();                                   // the "choose what to attack" objective is done
     if (this.group) { this.group.removeFromParent(); this.group.traverse(o => o.material && o.material.dispose()); this.group = null; }
     this.st = null; this.press = null;
-    $('moveUI').classList.remove('show'); $('moveConfirm').style.display = ''; cv.style.cursor = ''; invalidate();
+    $('moveUI').classList.remove('show'); $('moveConfirm').style.display = ''; $('aimSkip').style.display = 'none'; cv.style.cursor = ''; invalidate();
   },
-  cancel() { if (this.st) this.finish(); },
+  cancel() { this.kept = false; if (this.st) this.finish(); },
 };
 
 /* ================================================================== */
@@ -6517,6 +6591,13 @@ const Crystals = {
     this.map.delete(k);
     if (shatter) { Fx.ring(W(g.position.clone().setY(THICK + 0.05)), '#8fb8ff', 600); Fx.float(W(g.position.clone().setY(THICK + 1.2)), 'Crystal shattered', 'miss', 1100); Sound.crack(); }
     Tweens.run(shatter ? 240 : 1, t => g.scale.setScalar(Math.max(0.01, 1 - t))).then(() => { g.removeFromParent(); renderer.shadowMap.needsUpdate = true; invalidate(); });
+  },
+  // slides to a free hex (pulled / pushed)
+  async move(q, r, q2, r2, ms = 300) {
+    const k = Grid.key(q, r), g = this.map.get(k); if (!g) return;
+    this.map.delete(k); this.map.set(Grid.key(q2, r2), g);
+    const a = g.position.clone(), b = Grid.hexCenter(q2, r2).setY(THICK);
+    await Tweens.run(ms, t => { g.position.lerpVectors(a, b, easeInOut(t)); renderer.shadowMap.needsUpdate = true; });
   },
   clear() { this.map.forEach(g => g.removeFromParent()); this.map.clear(); renderer.shadowMap.needsUpdate = true; invalidate(); },
   // a player breaks a crystal (1 life): it leaves the board and flies to their area, where they keep it

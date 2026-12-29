@@ -7,6 +7,7 @@ Miasma is corruption. Each player starts with **10 Miasma cards** in their Miasm
 Miasma moves from your Miasma pile to your **Discard** (the cards are shown on screen for a moment first), so it ends up in your deck and later in your hand:
 
 - you **overkill** a boss armor side: the difference becomes Miasma;
+- your **Defense is higher** than the attack that hits you: the difference becomes Miasma;
 - you **shift** your Willpower coin 2 or more slots in one round (2 Miasma);
 - some **card effects** (for example Balastra).
 

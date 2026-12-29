@@ -9,7 +9,6 @@ At the start of a match every pawn waits off the board, beside its owner's mat. 
 ## 0. Start of the round
 
 - **Dead players roll to revive** (see *Death* below).
-- If you have **sleeve tokens**, choose whether to spend them this round and on what (Attack, Defense or Movement).
 
 ## 1. Prepare
 

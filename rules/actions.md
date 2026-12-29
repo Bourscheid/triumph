@@ -20,7 +20,9 @@ Reach only counts along the 6 straight lines from your pawn: with Reach 5, a bos
 
 ## Defense
 
-Defense cards are **locked**: they stay in your slots after the round. When the boss hits you, your locked Defense (plus any Artifact bonus) absorbs the damage first; the rest comes off your life. Defense cards that absorb a hit go to your Discard.
+Defense cards are **locked**: they stay in your slots after the round. When the boss hits you, your locked Defense (plus any Artifact bonus) absorbs the damage first; the rest comes off your life. A hit always uses **all** your Defense cards: they go to your Discard.
+
+If your Defense is **higher** than the attack, you take the difference as **Miasma**. Defense **equal** to the attack is perfect: no damage and no Miasma.
 
 ## Movement
 
