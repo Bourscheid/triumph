@@ -4,6 +4,8 @@
 
 You attack in a **straight line**: at range 1, or farther if a card says **Reach N** (up to 8). You may attack the **boss** or a **crystal**. With more than one target in reach, you click the one you want.
 
+Reach only counts along the 6 straight lines from your pawn: with Reach 5, a boss 3 hexes away but off those lines is a miss. When an attack misses, the hexes it does cover light up orange.
+
 - **Crystal:** any hit breaks it. You keep it on your mat.
 - **Boss:** the side you hit is the one facing you along your line. Compare your attack with that side's armor:
 

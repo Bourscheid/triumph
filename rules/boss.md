@@ -21,11 +21,11 @@ These are a warning, not the whole turn: the boss may still turn and move before
 
 ## The boss's turn
 
-Its AI card turns over in the middle of the screen and shows its steps one by one. Then it moves to the top of the screen and stays there while the boss acts, with the current step marked. The steps happen in the printed order:
+Its AI card appears face down in the middle of the screen (the back shows its target and the spaces it attacks), then turns over and shows its steps one by one. Then it moves to the top of the screen and stays there while the boss acts, with the current step marked. The steps happen in the printed order:
 
 1. **Target** — the closest or the farthest pawn. Ties: the player with less life, then at random. The boss turns to face its target.
 2. **Move** — the printed number of hexes, along the card's arrow (forward = toward the target). Pawns in its way are pushed one hex; crystals in its way shatter.
-3. **Attack** — from each marked side, in a straight line as far as the range. Every pawn on those lines is hit. **X** = the number of crystals on the board.
+3. **Attack** — from each marked side, in a straight line as far as the range. Every pawn on those lines is hit; the hit itself doesn't move it, only an effect that says so does. **X** = the number of crystals on the board.
 4. **Effect** — what the card says: push the pawns it hit, place crystals, make a player lose their next turn…
 
 ## Stunned

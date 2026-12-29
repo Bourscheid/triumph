@@ -8,7 +8,7 @@ An Artifact played as a Spell is **equipped**: it leaves the Willpower board and
 
 ## The sleeve pile
 
-Some cards move cards to your **sleeve pile**, face down to the left of your mat. A small die on the pile shows how many tokens it holds. At the start of each turn you play, you're asked whether to **spend** them and **where**: +tokens to this turn's **Attack**, **Defense** or **Movement**, or keep them. Spent tokens go to your Discard; tokens you keep stay in the sleeve.
+Some cards move cards to your **sleeve pile**, face down right under your Willpower board. A small die on the pile shows how many tokens it holds. At the start of each turn you play, you're asked whether to **spend** them and **where**: +tokens to this turn's **Attack**, **Defense** or **Movement**, or keep them. Spent tokens go to your Discard; tokens you keep stay in the sleeve.
 
 ## Targets
 
@@ -22,7 +22,7 @@ Some cards move cards to your **sleeve pile**, face down to the left of your mat
 | **Brilhofusco** | Spell: until next round, you are the target of every adversary. |
 | **Modulata** | Artifact: +1 or −1 to your Defense, chosen for you when a hit comes — to match the attack and reflect it when you can, otherwise +1. |
 | **Comandalto** | Spell: pull a target within Range 4 (in a straight line) next to you. Ignores obstacles. |
-| **Saltorque** | Spell: leap to a free space next to the boss. Your next attack that hits the boss stuns it. |
+| **Saltorque** | Spell: leap to a free space next to the boss; you choose which one. Your next attack that hits the boss stuns it. |
 | **Repelira** | Spell: push the adjacent target 3 hexes. If it collides with the board edge, a pawn or a crystal, it is stunned. |
 | **Refecerta** | Spell: purify 2 Miasma in your hand, then discard your hand (Miasma stays). |
 | **Protejusta** | Spell: until next round, +1 or −1 to your Defense, chosen like Modulata. |

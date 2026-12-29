@@ -9,7 +9,7 @@ When the game opens you choose:
 
 ## Saving
 
-Press the **download** button at the bottom of the toolbar (point at the settings button, top left). It saves a `.json` file with:
+Press the **download** button at the bottom of the toolbar (open it with the panel button, top left). It saves a `.json` file with:
 
 - the setup: players, characters, board and scene;
 - the battle as it was at the last calm moment (between actions, not in the middle of a turn being resolved);

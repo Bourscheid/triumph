@@ -6,7 +6,7 @@
 - **Click the board** — bird's-eye view of it. **Click the table** — back.
 - **Click a player's area** — sit in their seat and see their hand.
 - <kbd>Space</kbd> — seat view on or off.
-- **Frame** — out of your seat (bird view, board view, Willpower view) the screen gets a thin frame with the view's name. **Back**, at the bottom centre, returns you to your seat. The board view shows only the board: mats, Awaken cards, counters and Ready are hidden.
+- **Frame** — out of your seat (bird view, board view, Willpower view) the screen gets a thin frame with the view's name. **Back**, at the bottom right, returns you to your seat. The board view shows only the board: mats, Awaken cards, counters and Ready are hidden.
 - **Read artifacts and sleeve tokens** — from the bird view, click an equipped Artifact or the top card of a sleeve pile to read it.
 - **Turn the board** — in the board view (click the board), the two round buttons at its lower corners turn it one hex side anticlockwise or clockwise. The player areas and your camera stay where they are, and only your screen changes.
 
@@ -23,14 +23,14 @@
 - **Click a Willpower board** — bird's-eye view on it.
 - **Ready** (or <kbd>R</kbd>) — you're done preparing. When everyone is ready the round resolves. Ready also leaves the hand view. Playing alone, Ready takes you to the next seat that isn't ready yet, and you're back at Player 1 when the round ends.
 - During your Movement: **click a lit hex**, click around the pawn to face, then **Confirm** (or <kbd>Enter</kbd>).
-- During an Attack with more than one target: **click the boss or a crystal**.
+- During an Attack with more than one target: **click the boss or a crystal**. When a card makes you leap: **click the lit hex** to land on.
 
-## Settings and game log (top left)
+## Tools and game log (top left)
 
-The round **settings** button opens Prepare game. Point at it and the whole toolbar slides in; move away and it hides again. Guests in an online room only have the button. The **game log** button beside it opens everything that happened in this battle; the online room and your seat are shown next to it.
+The **panel** button shows and hides the toolbar. Its tools open from the left, one at a time. Guests in an online room only have the Settings button. The **game log** button beside it opens everything that happened in this battle.
 
-- **Prepare game** (<kbd>B</kbd>) — new match (opens the new-campaign setup), online room, sound.
-- **Scene** (<kbd>K</kbd>) — the scene's light, sky, table and effects.
+- **Settings** (<kbd>B</kbd>) — new match (opens the new-campaign setup), online room (its code, who is in it, your seat), sound.
+- **Scene** (<kbd>K</kbd>) — the scene's light, sky, table and effects. Every new match starts in the **lair at night**.
 - **Rules** — this panel.
 - **Download** — save the campaign: setup (players, characters, board, scene), the game log, and the running match (turn, every player's cards, life, crystals and pawn, the boss and its AI deck, crystals on the board). A match in the middle of resolving is saved as it was at the last calm moment.
 
