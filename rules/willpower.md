@@ -32,4 +32,6 @@ Your character card lies face up in your Awaken space and stays there, even when
 
 To the left of the Willpower board: your **Awaken** space. Right under it: your **sleeve pile** and the **crystals** you keep. To the right: your **equipped Artifacts**.
 
-Your **Miasma pile**, **Deck** and **Discard** aren't on the table: they're at the bottom corners of the screen, with their numbers. Your **life** is in the bar under your pawn.
+Your **Miasma pile**, **Deck** and **Discard** aren't on the table: they're at the bottom corners of the screen, with their numbers. Your **life** is on the tag under your pawn.
+
+The black **ink blots** over your cards add up each attribute: all your Attack, all your Defense and all your Movement on the board.

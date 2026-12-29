@@ -170,14 +170,6 @@
   #attrTip.show { opacity: 1; }
   #attrTip b { display: block; font: 600 var(--text-heading)/1.4 var(--font-ui); } #attrTip .note { color: var(--on-primary-70); margin-top: var(--space-6); font-size: var(--text-small); }
 
-  /* ---- Orb labels: screen-space UI floating over the 3D orbs (never clipped by geometry) ---- */
-  #orbLabels { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
-  .orbLabel { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center;
-    line-height: 1; color: #000; font-family: "Fira Sans Extra Condensed", sans-serif; font-weight: 800; transition: opacity .15s; }
-  .orbLabel .n { font-size: 1em; letter-spacing: -0.01em; }
-  .orbLabel .i { width: 0.78em; height: 0.78em; margin-top: 0.04em; background: #000;
-    -webkit-mask: var(--icon) center / 165% no-repeat; mask: var(--icon) center / 165% no-repeat; }
-
   /* ---- Ready (seat view): the main button; once ready it is a quiet outline with a tick ---- */
   #endTurn, #moveConfirm { width: auto; margin: 0; min-height: 3rem; padding: 0 var(--space-32); font-size: var(--text-heading); box-shadow: var(--shadow-float); }
   #endTurn { position: fixed; right: 26px; bottom: 26px; z-index: 4; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s var(--ease), background .2s; }
@@ -361,7 +353,6 @@
 </div>
 <div id="chat" aria-live="polite"><div id="chatBar"><button class="g-ib fill" id="chatBtn" aria-label="Game log" data-tip="Game log"><svg class="g-i" viewBox="0 0 24 24"><path d="M5 5.5h14v10H10l-4 3.5v-3.5H5z"/></svg></button></div><div id="chatList"></div></div>
 <aside id="rules" class="dock closed" aria-label="Rules"><header><button class="g-ib fill" id="rulesBack" aria-label="Back to the topics" hidden><svg class="g-i" viewBox="0 0 24 24"><path d="M14.5 5.500 8 12l6.500 6.500"/></svg></button><h2 id="rulesTitle">Rules</h2><button class="g-ib fill" id="rulesClose" aria-label="Close"><svg class="g-i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="rulesBody"></div></aside>
-<div id="orbLabels" aria-hidden="true"></div>
 <button class="g-bt primary" id="endTurn" aria-label="Ready">Ready</button>
 <div id="fxLabels" aria-hidden="true"></div>
 <div id="miasmaFlash" aria-hidden="true"></div>
@@ -2086,7 +2077,7 @@ const Match = {
     this.players.forEach(p => (p.crystals || []).forEach(m => m.parent && m.parent.remove(m)));
     Aim.cancel(); Ask.cancel(); AttackLines.hide();
     this.players.forEach(p => SleeveDie.clear(p));
-    this.cards = []; this.players = []; Pawns.clear(); BossCard.clear(); Orbs.clear(); Boss.showAttack(null); this.next = null; this.bossFocus = null; BossPlan.clear();
+    this.cards = []; this.players = []; Pawns.clear(); BossCard.clear(); Totals.clear(); Boss.showAttack(null); this.next = null; this.bossFocus = null; BossPlan.clear();
     this.hover = this.inspect = this.drag = null;
   },
   // Hand anchors face their player's head; refresh after the mats move.
@@ -4253,7 +4244,7 @@ function frame(now) {
   if (moving) { renderer.shadowMap.needsUpdate = true; hoverDirty = true; invalidate(); }
   if (Play.active && Play.step()) { hoverDirty = true; invalidate(); }
   if (Match.step()) { hoverDirty = true; invalidate(); }
-  if (Orbs.step(now)) invalidate();          // orbs float and swirl: keep rendering while any is shown
+  if (Totals.step(now)) invalidate();        // Willpower totals bob: keep rendering while any is shown
   if (Fx.step(now)) invalidate();            // floating combat text / ring pulses
   if (MiasmaFX.step(now)) invalidate();      // Miasma ink
   if (Vitals.step(now)) invalidate();        // life bars and armor shields on the miniatures
@@ -5533,7 +5524,6 @@ const MiasmaFX = (() => {
   return {
     get on() { return list.length > 0; },
     show(p, cards) {
-      $('orbLabels').style.visibility = 'hidden';      // the orbs' numbers are page text: they would sit on the cards
       const n = cards.length, end = MIA_IN + MIA_HOLD, mine = p === Match.me;
       add(false, (o, t) => {
         if (t > end + 420) return false;
@@ -5567,10 +5557,9 @@ const MiasmaFX = (() => {
       const cur = list; list = [];                     // an effect may start another one (a landing card, its splat)
       const live = cur.filter(o => { if (o.upd(o, now - o.t0) === false) { drop(o); return false; } return true; });
       list = live.concat(list);
-      if (!list.length) $('orbLabels').style.visibility = '';
       return true;
     },
-    clear() { list.forEach(drop); list = []; $('orbLabels').style.visibility = ''; },
+    clear() { list.forEach(drop); list = []; },
   };
 })();
 
@@ -6290,8 +6279,52 @@ const D20 = (() => {
 // the boss's 6 sides: angle from its front, clockwise seen from above
 const ARMOR_SIDES = [['front', 0], ['frontRight', 60], ['backRight', 120], ['back', 180], ['backLeft', 240], ['frontLeft', 300]];
 /* ================================================================== */
-/*  Vitals — what the miniatures show about themselves: a life bar      */
-/*  under each one (pawns and boss) and the boss's armor, 6 floating    */
+/*  Ink — hand-made labels for what floats over the table (user's      */
+/*  references, 2026-12-29): a black pillow (life) or a black blot   */
+/*  (Willpower totals), a flat coloured icon and an uneven number.     */
+/* ================================================================== */
+const Ink = {
+  BLACK: '#0b080c',
+  // a plump pillow: soft corners, every side swelling out a little (not quite evenly)
+  pillow(g, W, H, seed) {
+    const rnd = seeded(seed), v = () => (rnd() - 0.5) * H * 0.03, x0 = W * 0.05, x1 = W * 0.95, y0 = H * 0.15, y1 = H * 0.85, c = H * 0.2, bx = W * 0.045, by = H * 0.13;
+    g.beginPath(); g.moveTo(x0 + c, y0 + v());
+    g.quadraticCurveTo(W / 2, y0 - by + v(), x1 - c, y0 + v()); g.quadraticCurveTo(x1, y0, x1, y0 + c);
+    g.quadraticCurveTo(x1 + bx, H / 2 + v(), x1, y1 - c); g.quadraticCurveTo(x1, y1, x1 - c, y1 + v());
+    g.quadraticCurveTo(W / 2, y1 + by + v(), x0 + c, y1 + v()); g.quadraticCurveTo(x0, y1, x0, y1 - c);
+    g.quadraticCurveTo(x0 - bx, H / 2 + v(), x0, y0 + c); g.quadraticCurveTo(x0, y0, x0 + c, y0); g.closePath();
+    g.fillStyle = this.BLACK; g.fill();
+  },
+  // a cloud of ink: a body with uneven bumps all round it
+  blot(g, W, H, seed) {
+    const rnd = seeded(seed), n = 17, cx = W / 2, cy = H / 2; g.fillStyle = this.BLACK;
+    g.beginPath(); g.ellipse(cx, cy, W * 0.4, H * 0.37, 0, 0, 7); g.fill();
+    for (let i = 0; i < n; i++) {
+      const a = (i + rnd() * 0.8) / n * Math.PI * 2, q = H * (0.06 + 0.1 * rnd() * rnd() + (i % 3 ? 0 : 0.03));
+      g.beginPath(); g.ellipse(cx + Math.cos(a) * W * 0.385, cy + Math.sin(a) * H * 0.34, q * (1.2 + 0.7 * rnd()), q, a + Math.PI / 2, 0, 7); g.fill();
+    }
+  },
+  // text centred at x, y: every character sits and leans a little differently
+  text(g, str, x, y, size, color, seed) {
+    const rnd = seeded(seed); g.save(); g.font = `700 ${size}px ${FF}`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
+    g.fillStyle = g.strokeStyle = color; g.lineWidth = size * 0.035;           // a little fatter, softer corners
+    const gap = size * 0.035, ws = [...str].map(ch => g.measureText(ch).width + gap); let cx = x - ws.reduce((a, b) => a + b, 0) / 2;
+    [...str].forEach((ch, i) => {
+      g.save(); g.translate(cx + ws[i] / 2, y + size * 0.05 + (rnd() - 0.5) * size * 0.05); g.rotate((rnd() - 0.5) * 0.09);
+      g.fillText(ch, 0, 0); g.strokeText(ch, 0, 0); g.restore(); cx += ws[i];
+    });
+    g.restore();
+  },
+  width(g, str, size) { g.font = `700 ${size}px ${FF}`; return [...str].reduce((t, ch) => t + g.measureText(ch).width + size * 0.035, 0); },
+  heart(g, x, y, h, color) {                       // drawn by hand: one lobe higher, the point off centre
+    g.save(); g.translate(x, y); g.scale(h / 100, h / 100); g.rotate(-0.06); g.fillStyle = g.strokeStyle = color; g.lineWidth = 6; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(3, 47); g.bezierCurveTo(-20, 30, -52, 6, -50, -20); g.bezierCurveTo(-48, -44, -16, -52, -1, -25);
+    g.bezierCurveTo(10, -48, 43, -47, 49, -21); g.bezierCurveTo(53, 6, 24, 30, 3, 47); g.closePath(); g.fill(); g.stroke(); g.restore();
+  },
+};
+/* ================================================================== */
+/*  Vitals — what the miniatures show about themselves: a life tag      */
+/*  under each one (heart, 10/10) and the boss's armor, 6 floating    */
 /*  shields with their numbers, one per side, turning with the boss.    */
 /*  A broken side has no shield; they all come back when it regenerates.*/
 /* ================================================================== */
@@ -6309,24 +6342,20 @@ const Vitals = (() => {
   function put(o, p, w, minPx, k = 1) {
     D.copy(camera.position).sub(p); const d = D.length(), q = Math.min(5, d * 0.35);
     const px = w * innerHeight / (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), W = w * Math.max(1, minPx / px) * (d - q) / d * k;
-    o.sp.position.copy(p).addScaledVector(D, q / d); o.sp.scale.set(W, W * o.ar, 1);
+    o.sp.position.copy(p).addScaledVector(D, q / d); o.sp.scale.set(W, W * o.ar, 1); return Math.max(px, minPx);   // width on screen
   }
-  // --- life bars
+  // --- life tags
   let bars = [];
-  // one flat strip and the life left, nothing else
+  // black pillow, a heart, life/most. Losing life: heart and number flash bright and the tag jumps (b.hit, see step)
   function drawBar(b) {
-    const { c, t } = b, g = c.getContext('2d'), W = c.width, H = c.height, h = H * 0.42, y = (H - h) / 2, m = 4, rr = h / 2, f = v => Math.max(0, Math.min(1, v / b.max)) * (W - 2 * m);
-    g.clearRect(0, 0, W, H);
-    g.save(); g.beginPath(); g.roundRect(m, y, W - 2 * m, h, rr); g.clip();
-    g.fillStyle = 'rgba(14, 9, 18, .82)'; g.fillRect(0, y, W, h);
-    g.fillStyle = '#f3c9a0'; g.fillRect(m, y, f(b.ghost), h);                          // what was just lost
-    g.fillStyle = '#c9283a'; g.fillRect(m, y, f(b.v), h);
-    g.restore();
-    g.font = `700 ${Math.round(H * 0.82)}px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = '#0e0912';
-    const s = b.dead() ? 'Dead' : String(b.life()); g.strokeText(s, W / 2, H / 2 + 2); g.fillStyle = '#fff'; g.fillText(s, W / 2, H / 2 + 2);
+    const { c, t } = b, g = c.getContext('2d'), W = c.width, H = c.height, dead = b.dead(), hot = b.flash, s = dead ? 'Dead' : `${b.life()}/${b.max}`;
+    g.clearRect(0, 0, W, H); Ink.pillow(g, W, H, b.seed);
+    const size = H * 0.66, hw = H * 0.5, tw = Ink.width(g, s, size), gap = H * 0.17, x = (W - hw - gap - tw) / 2;
+    Ink.heart(g, x + hw / 2, H * 0.5, hw * 0.92, hot ? '#ffffff' : dead ? '#6d6168' : '#dd6a64');
+    Ink.text(g, s, x + hw + gap + tw / 2, H / 2, size, hot ? '#ffffff' : dead ? '#a3969d' : '#f4c3bb', b.seed + 3);
     t.needsUpdate = true;
   }
-  const bar = (o) => ({ ...sprite(o.boss ? 640 : 300, o.boss ? 96 : 84, 9), ...o, v: o.life(), ghost: o.life(), key: '' });
+  const bar = (o, i) => ({ ...sprite(o.boss ? 440 : 416, 144, 9), ...o, seed: 11 + i * 7, was: o.life(), nudge: 0, hit: 0, flash: false, key: '' });
   // --- shields
   const shields = ARMOR_SIDES.map(([side, deg]) => {
     const o = sprite(168, 188, 8); o.side = side; o.dir = turnRight(new THREE.Vector3(0, 0, -1), deg * Math.PI / 180); o.n = null; o.up = true; o.at = 0; o.hit = 0;
@@ -6358,8 +6387,8 @@ const Vitals = (() => {
       if (!root.visible) return false;
       if (bars.length !== Match.players.length + 1) {
         bars.forEach(drop);
-        bars = Match.players.map(p => bar({ life: () => p.life, max: PLAYER_LIFE, dead: () => p.dead, color: p.area.player.color, at: () => p.pawn && p.pawn.group, r: 1.0, w: 2.1, min: 58 }));
-        bars.push(bar({ boss: true, life: () => BOSS.life, max: BOSS.maxLife, dead: () => false, color: '#a8454f', at: () => Boss.group, r: 2.2, w: 4.4, min: 116 }));
+        bars = Match.players.map((p, i) => bar({ life: () => p.life, max: PLAYER_LIFE, dead: () => p.dead, at: () => p.pawn && p.pawn.group, r: 1.0, w: 1.38, min: 55 }, i));
+        bars.push(bar({ boss: true, life: () => BOSS.life, max: BOSS.maxLife, dead: () => false, at: () => Boss.group, r: 2.2, w: 2.05, min: 77 }, 9));
       }
       let moving = false; const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
       // the point of a base that is lowest on screen: from its centre toward the bottom of the view, along the board
@@ -6368,12 +6397,22 @@ const Vitals = (() => {
       for (const b of bars) {
         const o = b.at(); b.sp.visible = !!(o && o.parent); if (!b.sp.visible) continue;
         const L = b.life(); if (b.boss) b.max = BOSS.maxLife;
-        b.v += (L - b.v) * Math.min(1, dt * 14); if (Math.abs(L - b.v) < 0.02) b.v = L;
-        if (b.ghost < b.v) b.ghost = b.v; else if (b.ghost > b.v) b.ghost = Math.max(b.v, b.ghost - dt * b.max * 0.45);
-        const key = [b.v.toFixed(2), b.ghost.toFixed(2), L, b.max, b.dead()].join('|'); if (key !== b.key) { b.key = key; drawBar(b); moving = true; }
-        o.getWorldPosition(P); _order.push({ o: b, d: D.copy(P).sub(camera.position).dot(view) }); P.addScaledVector(DOWN, b.r); b.sp.center.set(0.5, 1.12);
-        put(b, P, b.w, b.min);
+        if (L !== b.was) { if (L < b.was) b.hit = now; b.was = L; }
+        const h = b.hit ? (now - b.hit) / 520 : 1; b.flash = h < 0.35; if (h < 1) moving = true; else b.hit = 0;
+        const key = [L, b.max, b.dead(), b.flash].join('|'); if (key !== b.key) { b.key = key; drawBar(b); moving = true; }
+        b.sp.material.rotation = h < 1 ? 0.14 * (1 - h) * Math.sin(h * 24) : 0;
+        o.getWorldPosition(P); _order.push({ o: b, d: D.copy(P).sub(camera.position).dot(view) }); P.addScaledVector(DOWN, b.r);
+        b.pw = put(b, P, b.w, b.min, h < 1 ? 1 + 0.3 * Math.sin(Math.PI * h) : 1); b.ph = b.pw * b.ar * 0.9;
+        P.project(camera); b.px = P.x * innerWidth / 2; b.py = -P.y * innerHeight / 2;
       }
+      // tags never cover each other: from the top of the screen down, one that would sit on another slides below it
+      const seen = bars.filter(b => b.sp.visible).sort((x, y) => x.py - y.py);
+      seen.forEach((b, i) => {
+        b.ty = b.py;
+        for (let n = 0; n < i; n++) seen.slice(0, i).forEach(q => { if (Math.abs(b.px - q.px) < (b.pw + q.pw) / 2 && b.ty < q.ty + q.ph && q.ty < b.ty + b.ph) b.ty = q.ty + q.ph; });
+        const goal = (b.ty - b.py) / (b.pw * b.ar), d = goal - b.nudge; b.nudge = Math.abs(d) < 0.01 ? goal : b.nudge + d * Math.min(1, dt * 12); if (d) moving = true;
+        b.sp.center.set(0.5, 1.12 + b.nudge);
+      });
       Boss.group.getWorldPosition(C); D.copy(camera.position).sub(C).setY(0).normalize(); const cx = D.x, cz = D.z;
       shields.forEach((o, i) => {
         const n = BOSS.armor[o.side], up = !BOSS.broken[o.side];
@@ -6502,155 +6541,91 @@ const Crystals = {
 const FLIP_Y = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 /* ================================================================== */
-/*  Attribute orbs — one per attribute (attack / defense / movement)   */
-/*  a player has on their Willpower board: a bright pearly 3D energy   */
-/*  orb (after the user's reference: milky base, soft pastel swirls,   */
-/*  light edge) floating over that group of cards, sized by the SUM,   */
-/*  with the sum in black and the stat icon under it. Lights the board.*/
+/*  Willpower totals — one per attribute (attack / defense / movement) */
+/*  a player has on their Willpower board: a black ink blot floating   */
+/*  over that group of cards, with the stat's icon and the SUM.        */
 /* ================================================================== */
-const ORB_STYLE = {
-  attack:   { icon: '../icons/Attack.svg',   base: '#ffc98f', a: '#ff8a3d', b: '#ff6fa8', c: '#ffd84a', glow: '#ff9a4a' },
-  defense:  { icon: '../icons/Defense.svg',  base: '#d6c8ff', a: '#6f98ff', b: '#f08ad2', c: '#9a76ff', glow: '#a98bff' },
-  movement: { icon: '../icons/Movement.svg', base: '#b8f5e4', a: '#3fdcb8', b: '#7cc4ff', c: '#b4f77a', glow: '#4fe0c0' },
+const TOTAL_STYLE = {
+  attack:   { icon: '../icons/Attack.svg',   ink: '#ee7f55', num: '#ffd3bd' },
+  defense:  { icon: '../icons/Defense.svg',  ink: '#a48bf0', num: '#e0d6ff' },
+  movement: { icon: '../icons/Movement.svg', ink: '#45cdb0', num: '#c9f6e9' },
 };
-const ORB_INK = '#000000', ORB_LIGHTS = 8;
-const orbSize = n => THREE.MathUtils.lerp(1.3, 3.4, (THREE.MathUtils.clamp(n, 1, 20) - 1) / 19);   // diameter: 1 = small … 20 = biggest
-const ORB_VERT = `
-  varying vec3 vN; varying vec3 vV; varying vec3 vP;
-  void main() {
-    vP = position * 2.0;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-    gl_Position = projectionMatrix * mv;
-  }`;
-const ORB_FRAG = `
-  uniform vec3 uBase; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uTime;
-  varying vec3 vN; varying vec3 vV; varying vec3 vP;
-  float blob(vec3 p, vec3 c, float r) { return smoothstep(r, 0.0, length(p - c)); }
-  void main() {
-    vec3 p = vP; float t = uTime;
-    // soft pastel swirls drifting over a milky base
-    vec3 w = p + 0.35 * vec3(sin(p.y * 2.3 + t * 0.5), sin(p.z * 2.1 - t * 0.4), sin(p.x * 2.5 + t * 0.45));
-    vec3 col = uBase;
-    col = mix(col, uA, blob(w, vec3(-0.55, 0.55, 0.6), 1.0));
-    col = mix(col, uB, 0.95 * blob(w, vec3(0.1, -0.05, 0.85), 0.85));
-    col = mix(col, uC, 0.95 * blob(w, vec3(0.35, -0.7, 0.55), 0.8));
-    col = mix(col, uA, 0.7 * blob(w, vec3(0.7, 0.3, -0.6), 0.95));
-    col = mix(col, uB, 0.6 * blob(w, vec3(-0.6, -0.4, -0.5), 0.9));
-    // light milky edge + thin bright rim + soft highlight
-    float fr = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-    col = mix(col, vec3(1.0), 0.35 * pow(fr, 2.2));
-    col += vec3(0.3) * smoothstep(0.85, 1.0, fr);
-    float spec = pow(max(dot(normalize(vN), normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 40.0);
-    col += vec3(0.45) * spec;
-    gl_FragColor = vec4(col, 1.0);
-    #include <colorspace_fragment>
-  }`;
-const ORB_GEO = new THREE.SphereGeometry(0.5, 64, 40);   // unit diameter
+const totalSize = n => THREE.MathUtils.lerp(2.15, 2.75, (THREE.MathUtils.clamp(n, 1, 20) - 1) / 19);   // width in the world, a little more with the sum
+// an icon cut to its own bounds (the files keep a margin round it) and painted in one colour
+const inkIcons = new Map();
+function inkIcon(path, color) {
+  const key = path + color;
+  if (!inkIcons.has(key)) inkIcons.set(key, tintedIcon(path).then(src => {
+    if (!src) return null;
+    const S = src.width, d = src.getContext('2d').getImageData(0, 0, S, S).data; let a = S, b = S, x = 0, y = 0;
+    for (let i = 0; i < S * S; i++) if (d[i * 4 + 3] > 40) { const px = i % S, py = i / S | 0; a = Math.min(a, px); x = Math.max(x, px); b = Math.min(b, py); y = Math.max(y, py); }
+    if (x <= a || y <= b) return null;
+    const c = makeCanvas(x - a + 1, y - b + 1), g = c.getContext('2d');
+    g.drawImage(src, -a, -b); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }));
+  return inkIcons.get(key);
+}
 let orbGlowTex = null;
-function orbGlowTexture() {                       // soft white radial, tinted per use (glow pool on the board)
+function orbGlowTexture() {                       // soft white radial, tinted per use (Fx.smoke)
   if (orbGlowTex) return orbGlowTex;
   const c = makeCanvas(128, 128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   return (orbGlowTex = new THREE.CanvasTexture(c));
 }
-const Orbs = {
-  list: [],                                       // { p, attr, mesh, glow, label, … }
-  lights: null,                                   // fixed pool (constant light count → no shader recompiles)
-  initLights() {
-    if (this.lights) return;
-    this.lights = Array.from({ length: ORB_LIGHTS }, () => {
-      const l = new THREE.PointLight('#ffffff', 0, 9, 2); l.castShadow = false; scene.add(l); return l;
-    });
-  },
-  clear() {
-    this.list.forEach(o => {
-      scene.remove(o.mesh, o.glow);
-      o.mesh.material.dispose(); o.glow.material.dispose(); o.glow.geometry.dispose(); o.el.remove();
-    });
-    this.list = [];
-    if (this.lights) this.lights.forEach(l => { l.intensity = 0; });
-  },
+const _tq = new THREE.Quaternion();
+const Totals = {
+  list: [],                                       // { p, attr, sp, … }
+  clear() { this.list.forEach(o => { scene.remove(o.sp); o.sp.material.map.dispose(); o.sp.material.dispose(); }); this.list = []; },
   get(p, attr) {
     let o = this.list.find(q => q.p === p && q.attr === attr);
     if (!o) {
-      this.initLights();
-      const st = ORB_STYLE[attr], col = h => new THREE.Color(h);
-      const mat = new THREE.ShaderMaterial({ vertexShader: ORB_VERT, fragmentShader: ORB_FRAG,
-        uniforms: { uBase: { value: col(st.base) }, uA: { value: col(st.a) }, uB: { value: col(st.b) }, uC: { value: col(st.c) }, uTime: { value: 0 } } });
-      const mesh = new THREE.Mesh(ORB_GEO, mat); mesh.visible = false;
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: orbGlowTexture(), color: st.glow,
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      glow.rotation.x = -Math.PI / 2; glow.renderOrder = 4; glow.visible = false;
-      // label = screen-space HTML (number on top, icon under it), positioned over the orb every frame
-      const el = document.createElement('div'); el.className = 'orbLabel'; el.style.opacity = 0;
-      el.innerHTML = '<span class="n"></span><span class="i"></span>';
-      el.querySelector('.i').style.setProperty('--icon', `url("${new URL(st.icon, CARDS_BASE).href}")`);
-      $('orbLabels').appendChild(el);
-      scene.add(mesh, glow);
-      o = { p, attr, st, mesh, glow, el, key: '', s: 0, size: 1, pos: null, phase: Math.random() * 6.28 };
+      const c = makeCanvas(384, 264), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+      sp.visible = false; sp.renderOrder = 7; scene.add(sp);
+      o = { p, attr, st: TOTAL_STYLE[attr], sp, c, sum: null, icon: null, s: 0, size: 1, pop: 0, pos: null, phase: Math.random() * 6.28, seed: 5 + p.index * 13 + attr.length };
+      inkIcon(o.st.icon, o.st.ink).then(i => { o.icon = i; if (o.sum != null) { this.draw(o); invalidate(); } });
       this.list.push(o);
     }
     return o;
   },
-  relabel(o, sum) {
-    o.key = o.attr + sum; o.size = orbSize(sum);
-    o.el.querySelector('.n').textContent = sum;
+  draw(o) {
+    const g = o.c.getContext('2d'), W = o.c.width, H = o.c.height, s = String(o.sum), size = H * 0.5, ih = H * 0.42;
+    g.clearRect(0, 0, W, H); Ink.blot(g, W, H, o.seed);
+    const k = o.icon ? Math.min(ih / o.icon.height, ih * 1.05 / o.icon.width) : 0, iw = o.icon ? o.icon.width * k : ih, h = o.icon ? o.icon.height * k : 0;
+    const tw = Ink.width(g, s, size), gap = H * 0.1, x = (W - iw - gap - tw) / 2;
+    if (o.icon) { g.save(); g.translate(x + iw / 2, H / 2); g.rotate(-0.07); g.drawImage(o.icon, -iw / 2, -h / 2, iw, h); g.restore(); }
+    Ink.text(g, s, x + iw + gap + tw / 2, H / 2, size, o.st.num, o.seed + o.sum);
+    o.sp.material.map.needsUpdate = true;
   },
   step(now) {
-    const t = now / 1000;
-    let any = false, li = 0;
-    for (const p of Match.players) {
-      for (const attr of ['attack', 'defense', 'movement']) {
-        const cards = p.slots.filter(c => c && c.action === attr);
-        if (!cards.length && !this.list.some(q => q.p === p && q.attr === attr)) continue;
-        const o = this.get(p, attr), on = cards.length > 0 && p.area.group.visible;
-        if (on) {
-          const sum = cards.reduce((tt, c) => tt + (+c.data[attr] || 0), 0);
-          if (o.key !== attr + sum) this.relabel(o, sum);
-          _hv.set(0, 0, 0);                      // centred over the whole group of cards with this attribute
-          cards.forEach(c => _hv.add(p.area.slotAnchors[c.slot].getWorldPosition(_hh)));
-          _hv.divideScalar(cards.length);
-          const goal = _hh.set(_hv.x, _hv.y, _hv.z);
-          if (!o.pos) o.pos = goal.clone(); else o.pos.lerp(goal, 0.15);
-        }
-        const g = on ? 1 : 0;                    // grow in / shrink out
-        o.s += (g - o.s) * 0.15; if (Math.abs(g - o.s) < 0.002 || Seats.hidden) o.s = g;   // gone at once with the mats
-        const vis = o.s > 0.01 && !!o.pos;
-        o.mesh.visible = o.glow.visible = vis;
-        if (!vis) { o.el.style.opacity = 0; continue; }
-        any = true;
-        const d = o.size * o.s;
-        // float above the cards, slowly turning so the swirls drift
-        o.mesh.position.set(o.pos.x, o.pos.y + 0.55 + o.size / 2 + Math.sin(t * 1.6 + o.phase) * 0.12, o.pos.z);
-        o.mesh.scale.setScalar(d);
-        o.mesh.rotation.set(0.3, t * 0.25 + o.phase, 0); o.mesh.material.uniforms.uTime.value = t;
-        // glow pool on the board under it
-        const fl = 0.9 + Math.sin(t * 2.2 + o.phase) * 0.1;
-        o.glow.position.set(o.pos.x, WP_THICK + 0.1, o.pos.z); o.glow.scale.setScalar(d * 2.6); o.glow.material.opacity = 0.55 * fl;
-        // floating UI label over the orb's screen position, sized from the orb's on-screen diameter (clamped)
-        o.mesh.updateMatrixWorld();
-        _hv.copy(o.mesh.position).project(camera);
-        _hh.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(d / 2).add(o.mesh.position).project(camera);
-        const onScreen = _hv.z < 1 && Math.abs(_hv.x) < 1.2 && Math.abs(_hv.y) < 1.2;
-        const rPx = Math.hypot((_hh.x - _hv.x) * innerWidth / 2, (_hh.y - _hv.y) * innerHeight / 2);
-        o.el.style.left = ((_hv.x + 1) / 2 * innerWidth).toFixed(1) + 'px';
-        o.el.style.top = ((1 - _hv.y) / 2 * innerHeight).toFixed(1) + 'px';
-        o.el.style.fontSize = THREE.MathUtils.clamp(rPx * 0.78, 16, 72).toFixed(1) + 'px';
-        o.el.style.opacity = onScreen && !Match.inspect ? Math.min(1, o.s * 1.2) : 0;   // hidden while a card is being read
-        if (li < ORB_LIGHTS) {                    // real light on the board from the pool
-          const L = this.lights[li++];
-          L.color.set(o.st.glow); L.position.copy(o.mesh.position);
-          L.intensity = 3.5 * d * fl * o.s; L.distance = 3 + d * 2.5;
-        }
+    const t = now / 1000; let any = false;
+    for (const p of Match.players) for (const attr of ['attack', 'defense', 'movement']) {
+      const cards = p.slots.filter(c => c && c.action === attr);
+      if (!cards.length && !this.list.some(q => q.p === p && q.attr === attr)) continue;
+      const o = this.get(p, attr), on = cards.length > 0 && p.area.group.visible;
+      if (on) {
+        const sum = cards.reduce((tt, c) => tt + (+c.data[attr] || 0), 0);
+        if (o.sum !== sum) { if (o.sum != null && o.s > 0.5) o.pop = now; o.sum = sum; o.size = totalSize(sum); this.draw(o); }
+        _hv.set(0, 0, 0);                        // centred over the whole group of cards with this attribute
+        cards.forEach(c => _hv.add(p.area.slotAnchors[c.slot].getWorldPosition(_hh)));
+        _hv.divideScalar(cards.length);
+        if (!o.pos) o.pos = _hv.clone(); else o.pos.lerp(_hv, 0.15);
       }
+      const goal = on ? 1 : 0;                   // grow in / shrink out
+      o.s += (goal - o.s) * 0.15; if (Math.abs(goal - o.s) < 0.002 || Seats.hidden) o.s = goal;   // gone at once with the mats
+      o.sp.visible = o.s > 0.01 && !!o.pos && !Seats.hidden;
+      if (!o.sp.visible) continue;
+      any = true;
+      const e = o.pop ? (now - o.pop) / 320 : 1, W = o.size * o.s * (e < 1 ? 1 + 0.22 * Math.sin(Math.PI * e) : 1); if (e >= 1) o.pop = 0;
+      // over the middle of the cards: the printed stats and the Willpower coin stay readable
+      o.sp.position.set(0, 0, 0.45).applyQuaternion(p.area.group.getWorldQuaternion(_tq)).add(o.pos); o.sp.position.y += 0.75 + Math.sin(t * 1.6 + o.phase) * 0.08;
+      o.sp.scale.set(W, W * o.c.height / o.c.width, 1); o.sp.material.rotation = 0.025 * Math.sin(t * 1.1 + o.phase);
     }
-    if (this.lights) for (let k = li; k < ORB_LIGHTS; k++) this.lights[k].intensity = 0;
     return any;
   },
 };
-Orbs.initLights();
 
 /* ================================================================== */
 /*  Online play — one computer hosts, the others join with a room      */
@@ -7232,7 +7207,7 @@ const Start = (() => {
 })();
 
 // Exposed for console tinkering / future game code
-window.Triumph = { MiasmaOrb, MiasmaFX, Rail, AttackLines, Hud, Vitals, BossTurnCard, BoardTurn, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Orbs, Move, Aim, Ask, Fx, BOSS, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
+window.Triumph = { MiasmaOrb, MiasmaFX, Rail, AttackLines, Hud, Vitals, BossTurnCard, BoardTurn, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Totals, Move, Aim, Ask, Fx, BOSS, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
 </script>
 </body>
 </html>

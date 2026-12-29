@@ -1,6 +1,6 @@
 # The boss
 
-Everything about the boss is on its **miniature**: a **life bar** under it and six floating **shields** around it. Its **AI cards** decide what it does; you see one only when its turn starts.
+Everything about the boss is on its **miniature**: a **life tag** (heart, life left / most) under it and six floating **shields** around it. Its **AI cards** decide what it does; you see one only when its turn starts.
 
 ## Facing and sides
 
@@ -8,7 +8,7 @@ The boss stands on one hex and faces one of the six hexes around it. Those six h
 
 ## Armor and core
 
-Each **shield** stands on one side of the boss and shows that side's armor; the shields turn with the boss. Behind the armor is its **core**: the life in the bar. A broken side loses its shield and lights its hex on the board **green**: attack from there to hit the core. See *Attack* for what happens when you hit it. More than one side can be broken at once; all of them come back after a core hit.
+Each **shield** stands on one side of the boss and shows that side's armor; the shields turn with the boss. Behind the armor is its **core**: the life on the tag. A broken side loses its shield and lights its hex on the board **green**: attack from there to hit the core. See *Attack* for what happens when you hit it. More than one side can be broken at once; all of them come back after a core hit.
 
 ## Reading its next move
 
