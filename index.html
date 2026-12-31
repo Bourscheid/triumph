@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Triumph · Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Inter:wght@400;600&family=Grenze+Gotisch:wght@400;500;600;700;800;900&family=Saira+Condensed:wght@500;600&family=Fira+Sans+Extra+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -187,6 +187,9 @@
   :root { --tp: clamp(50px, 8.6vh, 84px); }
   #turnPanel { position: fixed; right: 16px; top: 12px; z-index: 3; display: none; align-items: flex-start; gap: calc(var(--tp) * .1); user-select: none; }
   #turnPanel.show { display: flex; }
+  html, body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; touch-action: manipulation; }   /* no double-tap zoom */
+  canvas { touch-action: none; }
+  @media (pointer: coarse) { #viewFrame .vfTurn .g-ib { width: 4rem; height: 4rem; } }
   #phaseBar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; display: none; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
     background: rgba(14, 12, 22, .72); backdrop-filter: blur(6px); box-shadow: 0 2px 12px rgba(0,0,0,.35); user-select: none; pointer-events: none; font: 600 12px/1 var(--font-ui, Inter, sans-serif); color: #a39cb3; }
   #phaseBar.show { display: flex; }
@@ -3249,6 +3252,9 @@ const Play = {
     this.my = (1 - mouse.y) / 2; this.bias = this.biasX = 0; this.frozen = false;
     invalidate();
   },
+  // touch has no pointer to look down with: a tap on the peeking hand (or the bottom edge) raises the view to the hand
+  get lookingDown() { return this.handView || THREE.MathUtils.smoothstep(this.my + this.bias, 0.1, 0.72) > 0.6; },
+  raiseHand() { this.my = 0.86; this.bias = this.biasX = 0; this.frozen = false; this.handDown = false; Sound.whoosh(0.3, 0.08); hoverDirty = true; invalidate(); },
   exitHandView() { this.handView = false; this.bias = this.biasX = 0; Sound.whoosh(0.3, 0.08); invalidate(); },
   enter(seat = this.seat) {
     const a = Seats.areas[seat]; if (!a || !a.seat) return;
@@ -3601,12 +3607,49 @@ function setMouse(e) {
 }
 
 const cv = renderer.domElement;
+const slop = e => e.pointerType === 'touch' ? 14 : 5;   // how far a press may move and still count as a click (fingers wobble more)
+// ---- Touch (TASKS.md P2, iPad): the page itself never zooms or scrolls; in the seat view a two-finger twist turns
+// the board one hex side (the free and bird views turn the camera with the same gesture, see controls.touches)
+const Touch = (() => {
+  const pts = new Map(); let base = null, acc = 0;
+  const ang = () => { const [a, b] = [...pts.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));   // Safari page pinch
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || e.target === cv) e.preventDefault(); }, { passive: false });
+  const api = {
+    get multi() { return pts.size > 1; },
+    down(e) {
+      if (e.pointerType !== 'touch') return false;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size !== 2) return pts.size > 2;
+      base = ang(); acc = 0;
+      // a second finger: whatever the first one started (a view drag, a card not yet dragged) is dropped
+      Play.press = null; if (Match.drag && !Match.drag.moved) Match.drag = null; if (Match.tokenDrag && !Match.tokenDrag.moved) Match.tokenDrag = null;
+      return true;
+    },
+    move(e) {
+      if (!pts.has(e.pointerId)) return false;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size < 2) return false;
+      if (Play.active && Match.started && !Cine.active && base != null) {
+        const a = ang(), d = Math.atan2(Math.sin(a - base), Math.cos(a - base)); base = a; acc += d;
+        if (Math.abs(acc) > 0.5 && !BoardTurn.t0) { BoardTurn.turn(acc > 0 ? 1 : -1); acc = 0; }
+      }
+      return true;
+    },
+    up(e) { const was = pts.size > 1; pts.delete(e.pointerId); if (pts.size < 2) base = null; return was; },
+  };
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (pts.has(e.pointerId)) setTimeout(() => api.up(e), 0); }, true));
+  return api;
+})();
+cv.addEventListener('pointerdown', e => { if (Touch.down(e) && Play.active) e.stopImmediatePropagation(); }, true);
+cv.addEventListener('pointermove', e => { if (Touch.move(e) && Play.active) { e.stopImmediatePropagation(); invalidate(); } }, true);
+cv.addEventListener('pointerup', e => { if (Touch.multi && Play.active) { e.stopImmediatePropagation(); hoverDirty = true; } }, true);
 cv.addEventListener('pointermove', e => {
   setMouse(e); pointerIn = true; hoverDirty = true;
   if (Pawns.drag) { Pawns.move(e); invalidate(); return; }
   if (Play.active) {
     const pr = Play.press;                 // no panning in the seat view — just note that it became a drag
-    if (pr && !pr.moved && Math.hypot(e.clientX - pr.sx, e.clientY - pr.sy) > 5) pr.moved = true;
+    if (pr && !pr.moved && Math.hypot(e.clientX - pr.sx, e.clientY - pr.sy) > slop(e)) pr.moved = true;
     // reading a card holds the camera still; afterwards the view resumes from where it was, no jump
     if (Match.inspect && !Match.drag) Play.frozen = true;
     else if (e.pointerType === 'touch') {
@@ -3624,10 +3667,10 @@ cv.addEventListener('pointermove', e => {
       Play.mx = mx; Play.my = my;
     }
     const d = Match.drag;
-    if (d && !d.moved && Match.canDrag(d.card) && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 5) Match.beginDrag();
+    if (d && !d.moved && Match.canDrag(d.card) && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > slop(e)) Match.beginDrag();
     const td = Match.tokenDrag;
     if (td) {
-      if (!td.moved && Math.hypot(e.clientX - td.sx, e.clientY - td.sy) > 5) { td.moved = true; Sound.pickup(); }
+      if (!td.moved && Math.hypot(e.clientX - td.sx, e.clientY - td.sy) > slop(e)) { td.moved = true; Sound.pickup(); }
       if (td.moved) {
         const sl = pickSlot(); td.slot = sl && sl.area === td.area ? sl.slot : null;
         raycaster.setFromCamera(mouse, camera);
@@ -3668,6 +3711,7 @@ cv.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') { Object.assign(Play.press, { mx0: THREE.MathUtils.clamp(Play.mx + Play.biasX, 0, 1), my0: THREE.MathUtils.clamp(Play.my + Play.bias, 0, 1) }); try { cv.setPointerCapture(e.pointerId); } catch {} }
       return;
     }
+    if (e.pointerType === 'touch' && c.zone === 'hand' && !Play.lookingDown && !Match.inspect) { Play.raiseHand(); return; }
     Match.drag = { card: c, sx: e.clientX, sy: e.clientY, moved: false, slot: null, fromIndex: null, attr: c === Match.inspect ? Match.attrAt() : null };
     cv.setPointerCapture(e.pointerId);
     return;
@@ -3693,31 +3737,32 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointerup', e => {
   if (Aim.st) {
     const pr = Aim.press; Aim.press = null;
-    if (pr && Math.hypot(e.clientX - pr.sx, e.clientY - pr.sy) <= 5) { setMouse(e); Aim.click(); }
+    if (pr && Math.hypot(e.clientX - pr.sx, e.clientY - pr.sy) <= slop(e)) { setMouse(e); Aim.click(); }
     return;
   }
   if (Move.st) {
     const pr = Move.press; Move.press = null;
-    if (pr && Math.hypot(e.clientX - pr.sx, e.clientY - pr.sy) <= 5) { setMouse(e); Move.click(); }
+    if (pr && Math.hypot(e.clientX - pr.sx, e.clientY - pr.sy) <= slop(e)) { setMouse(e); Move.click(); }
     return;
   }
   if (Pawns.drag) { setMouse(e); Pawns.drop(); if (!Play.active) controls.enabled = true; hoverDirty = true; invalidate(); return; }
   if (Play.active && Play.press) {
     const pr = Play.press; Play.press = null;
-    if (!pr.moved) { setMouse(e); if (Play.handView) Play.exitHandView(); else clickTable(true); }   // clicked outside the cards
+    if (!pr.moved && e.pointerType === 'touch' && e.clientY > innerHeight * 0.86 && !Play.lookingDown && Match.me && Match.me.hand.length) Play.raiseHand();
+    else if (!pr.moved) { setMouse(e); if (Play.handView) Play.exitHandView(); else clickTable(true); }   // clicked outside the cards
     hoverDirty = true; invalidate(); return;
   }
   if (Play.active && Match.tokenDrag) { Match.dropToken(); slotRing.visible = false; hover = null; hoverDirty = true; invalidate(); return; }
   if (!Play.active && cardClick) {
     const cc = cardClick; cardClick = null;
-    if (Math.hypot(e.clientX - cc.sx, e.clientY - cc.sy) <= 5) {
+    if (Math.hypot(e.clientX - cc.sx, e.clientY - cc.sy) <= slop(e)) {
       Match.inspect = cc.card && Match.inspect !== cc.card ? cc.card : null;
       Sound.whoosh(0.25, 0.1); controls.enabled = !Match.inspect; invalidate();
     }
     return;
   }
   if (!Play.active && tableClick) {
-    const moved = Math.hypot(e.clientX - tableClick.sx, e.clientY - tableClick.sy) > 5; tableClick = null;
+    const moved = Math.hypot(e.clientX - tableClick.sx, e.clientY - tableClick.sy) > slop(e); tableClick = null;
     if (!moved) { setMouse(e); clickTable(false); }
   }
   if (Play.active) { if (Match.drag) {
@@ -4383,7 +4428,7 @@ const PhaseBar = (() => {
   return {
     el,
     update() {
-      const on = Match.started && !Match.over, ph = Match.phase || 'prepare', s = on ? `${Match.turn}|${ph}` : '';
+      const on = Match.started && !Match.over && !Match.inspect, ph = Match.phase || 'prepare', s = on ? `${Match.turn}|${ph}` : '';
       if (s === sig) return; sig = s;
       el.classList.toggle('show', on); if (!on) return;
       turnEl.textContent = `Turn ${Match.turn}`;
@@ -6498,8 +6543,8 @@ const EndScreen = (() => {
   document.body.appendChild(el);
   const css = document.createElement('style');
   css.textContent = `
-  #endScreen { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.15), rgba(0,0,0,.72)); opacity: 0; transition: opacity .8s; }
-  #endScreen.show { opacity: 1; }
+  #endScreen { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.15), rgba(0,0,0,.72)); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .8s, visibility 0s .8s; }
+  #endScreen.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .8s; }
   #endScreen .box { text-align: center; color: #f4efe2; transform: translateY(14px); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
   #endScreen.show .box { transform: none; }
   #endScreen h1 { margin: 0; font: 900 clamp(56px, 11vh, 120px)/1 "Grenze Gotisch", Merriweather, serif; letter-spacing: .02em; text-shadow: 0 4px 30px rgba(0,0,0,.8); }

@@ -78,10 +78,10 @@ Playtest feedback, sorted by priority.
 
 ## P2: Usability and readability
 
-- [ ] **iPad and touch screens**
+- [x] **iPad and touch screens**
   The game is very hard to use on iPad. Add board rotation and make camera controls work well with touch.
   On touch screens, dragging a finger should grab the board and move it with the finger. Today the drag points the camera at where to look instead. Navigation should feel natural, like moving a map.
-  Done: one-finger drag now grabs the view in the seat view and pans the table in the free camera; pinch zooms and two-finger twist turns. Still to test on a real iPad.
+  Done: one-finger drag now grabs the view in the seat view and pans the table in the free camera; pinch zooms and two-finger twist turns. In the seat view a two-finger twist turns the board one hex side (the board view keeps its turn buttons, larger on touch screens). A tap on the peeking hand or the bottom edge raises the view to the hand. Taps allow more finger wobble. The page no longer zooms, scrolls or shows long-press menus. Still to test on a real iPad.
 
 - [x] **Camera indicator**
   Only in Bird view, Board view and Willpower view: show a frame around the screen with a **Back** button that returns to the player's seat view.

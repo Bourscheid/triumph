@@ -3,7 +3,7 @@
 ## Around the table
 
 - **Drag empty space** — orbit the camera. **Wheel** — zoom. **Hold the wheel and drag** — pan.
-- **Touch screens** — one finger drags the table like a map; pinch to zoom, twist two fingers to turn.
+- **Touch screens** — one finger drags the table like a map; pinch to zoom, twist two fingers to turn the camera. In your seat, twisting two fingers turns the board one hex side instead.
 - **Click the board** — bird's-eye view of it. **Click the table** — back.
 - **Click a player's area** — sit in their seat and see their hand.
 - <kbd>Space</kbd> — seat view on or off.
@@ -13,7 +13,7 @@
 
 ## In your seat
 
-- **Move the mouse up and down** — look up at the board or down at your mat. On a touch screen, drag empty space with one finger: the view moves with your finger.
+- **Move the mouse up and down** — look up at the board or down at your mat. On a touch screen, drag empty space with one finger: the view moves with your finger. Tap the cards peeking at the bottom (or the bottom edge) to bring your hand up.
 - **Your hand** — it slides down out of the way when you point at a mat, but only once you have a card on your Willpower.
 - **Your pawn** — click a free hex to place it. During the first round you can still move it until you press Ready: drag it, or click it and then a free hex.
 - **Turn order** (top right) — the portraits show who plays, first to last, with the boss at the end. The big one with the bright rim and the arrow is playing now; dark ones have played or sit this round out. Click a player's portrait to take their seat.
