@@ -34,19 +34,19 @@ Playtest feedback, sorted by priority.
 - [x] **Movement must use the full committed amount**
   A player must spend the full movement amount they committed to. Only highlight destinations that use exactly that amount. If no destination fits, the move is not allowed.
 
-- [x] **Death at 0 HP**
-  When a player reaches 0 HP, they die. On death:
+- [x] **Knocked out at 0 HP**
+  When a player reaches 0 HP, they are knocked out. When knocked out:
   1. The life dice breaks. It comes back when the player revives.
   2. The player discards their hand.
   3. The player loses all equipment.
   4. The player shuffles their deck.
   5. The Awaken card stays where it is. It is **not** shuffled into the deck.
 
-  While dead, the player can't play until they are revived.
+  While knocked out, the player can't play until they are revived.
   Keep the life dice, and make it more visible in the UI.
 
 - [x] **Revival roll**
-  A dead player rolls a d20 at the start of each of their turns to revive:
+  A knocked-out player rolls a d20 at the start of each of their turns to revive:
   - On 1–10, they revive with 1 HP.
   - Each failed roll lowers the success range by 1 (1–9, then 1–8, and so on).
   - They can spend 5 crystals to reroll without lowering the range.
@@ -58,10 +58,29 @@ Playtest feedback, sorted by priority.
 - [x] **Spell cards**
   Spell cards get a different card frame. Spell cards have no Attack, Defense or Movement values.
 
+- [ ] **Rename "death" to "knocked out"**
+  Everywhere in the game, the cards and the rules, replace "die", "dead" and "death" with "knocked out" (for example "Knocked out", "is knocked out"). Characters who can't come back are "out for good".
+
+- [ ] **Boss ignores knocked-out characters**
+  The boss never picks a knocked-out character as its target. They become targets again once they revive.
+
+- [ ] **Knocked out twice: out for good**
+  The second time a character is knocked out, they are out for good. They don't roll to revive and can't play for the rest of the match.
+
+- [ ] **Game over at two characters down**
+  The game is lost as soon as two characters are down at the same time. Down means knocked out or out for good, in any mix.
+
+- [ ] **Cursed when out of Miasma**
+  A player with no Miasma left becomes Cursed:
+  - They lose 1 HP at the start of each of their turns.
+  - The curse ends as soon as they gain Miasma again.
+  - Show clearly on their character and player area that they are Cursed.
+
 ## P2: Usability and readability
 
-- [ ] **iPad experience**
+- [ ] **iPad and touch screens**
   The game is very hard to use on iPad. Add board rotation and make camera controls work well with touch.
+  On touch screens, dragging a finger should grab the board and move it with the finger. Today the drag points the camera at where to look instead. Navigation should feel natural, like moving a map.
 
 - [x] **Camera indicator**
   Only in Bird view, Board view and Willpower view: show a frame around the screen with a **Back** button that returns to the player's seat view.
@@ -81,6 +100,15 @@ Playtest feedback, sorted by priority.
 - [x] **Boss cards in the UI**
   Show the boss AI card under the boss armor card, in the same style as the armor card.
   A **Boss** button shows and hides the boss armor and boss attack cards.
+
+- [ ] **Board colour**
+  Make the board dark grey.
+
+- [ ] **Boss AI card position during boss attacks**
+  When the boss attacks, the boss AI card floats on the right side of the screen instead of at the top.
+
+- [ ] **Lower the hand only after committing Willpower**
+  The hand only slides down once the player has placed at least one card under Willpower.
 
 - [x] **Setup wizard: join a match**
   Add a "Join match" option to the setup wizard.
@@ -103,18 +131,42 @@ Playtest feedback, sorted by priority.
   Play an animation when the turn changes.
 
 - [ ] **Phase indicators**
-  Make it clear when the resolution phase starts, and show each phase moment.
-
-- [ ] **Focus on actions**
-  During boss turns and attack resolution, hide the player areas and interface so the action is easy to follow.
+  Make it clear when the resolution phase starts, and show each phase of the round.
 
 - [ ] **Pawn action animations**
-  Animate every pawn action (move, attack, abilities and so on). Use the combat animation style of Final Fantasy Tactics as the reference.
+  Animate every pawn action (move, attack, abilities and so on). Use the combat animation style of Final Fantasy Tactics as the reference. These animations play inside the cinematic moments below.
 
-- [ ] **Boss AI card reveal**
-  Add a moment where the boss AI card is revealed.
+## Cinematic moments
+
+Cinematic moments show what's happening on the board as a short film: close-ups of the pieces, and other cinematic shots, like the giant chess game in the first Harry Potter film.
+The boss attack already has one. Build on it to make a shared system, then add the moments below.
+
+- [ ] **Cinematic moment system**
+  - During a moment, hide the whole interface: hands, player areas, buttons and panels. Only the board is on screen.
+  - The camera uses close-ups and other cinematic shots of the pieces involved.
+  - When the moment ends, the camera and interface go back to where they were.
+  - Reuse the existing boss attack moment as the base.
+
+- [ ] **Boss moments**
+  - Boss attacks (already exists: move it onto the shared system)
+  - Boss moves
+  - Boss uses a spell
+  - Boss AI card reveal
+
+- [ ] **Player moments**
+  - Player moves
+  - Player attacks
+  - Player uses a spell
+  - Player takes damage
+  - Player rolls the d20 to come back from being knocked out
 
 ## Later
 
 - [ ] **Review turn order**
   Decide how the players' order works. Today the lowest Movement on the Awaken card plays first and ties go in seat order, so Armatomata (1) always plays before Astruca (2).
+
+## Open questions
+
+- **More moments:** The list of cinematic moments ended with an empty item. Are there more to add, such as a player being knocked out or going out for good, or game over?
+- **Multiplayer:** Does every player see a moment at the same time, or only the players involved?
+- **Skipping:** Can players skip or speed up a moment, for example after seeing it a few times?
