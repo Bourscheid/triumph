@@ -146,6 +146,8 @@ The boss attack already has one. Build on it to make a shared system, then add t
   - The camera uses close-ups and other cinematic shots of the pieces involved.
   - When the moment ends, the camera and interface go back to where they were.
   - Reuse the existing boss attack moment as the base.
+  - In multiplayer, every player sees the same moment at the same time.
+  - Players can't skip moments.
 
 - [ ] **Boss moments**
   - Boss attacks (already exists: move it onto the shared system)
@@ -159,14 +161,17 @@ The boss attack already has one. Build on it to make a shared system, then add t
   - Player uses a spell
   - Player takes damage
   - Player rolls the d20 to come back from being knocked out
+  - Player is knocked out
+  - Player is out for good
+
+- [ ] **End of match moments**
+  - Game over
+  - Victory screen
 
 ## Later
 
 - [ ] **Review turn order**
   Decide how the players' order works. Today the lowest Movement on the Awaken card plays first and ties go in seat order, so Armatomata (1) always plays before Astruca (2).
 
-## Open questions
-
-- **More moments:** The list of cinematic moments ended with an empty item. Are there more to add, such as a player being knocked out or going out for good, or game over?
-- **Multiplayer:** Does every player see a moment at the same time, or only the players involved?
-- **Skipping:** Can players skip or speed up a moment, for example after seeing it a few times?
+- [ ] **Skipping cinematic moments**
+  Consider letting players skip or speed up a moment.
