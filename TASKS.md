@@ -58,19 +58,19 @@ Playtest feedback, sorted by priority.
 - [x] **Spell cards**
   Spell cards get a different card frame. Spell cards have no Attack, Defense or Movement values.
 
-- [ ] **Rename "death" to "knocked out"**
+- [x] **Rename "death" to "knocked out"**
   Everywhere in the game, the cards and the rules, replace "die", "dead" and "death" with "knocked out" (for example "Knocked out", "is knocked out"). Characters who can't come back are "out for good".
 
-- [ ] **Boss ignores knocked-out characters**
+- [x] **Boss ignores knocked-out characters**
   The boss never picks a knocked-out character as its target. They become targets again once they revive.
 
-- [ ] **Knocked out twice: out for good**
+- [x] **Knocked out twice: out for good**
   The second time a character is knocked out, they are out for good. They don't roll to revive and can't play for the rest of the match.
 
-- [ ] **Game over at two characters down**
+- [x] **Game over at two characters down**
   The game is lost as soon as two characters are down at the same time. Down means knocked out or out for good, in any mix.
 
-- [ ] **Cursed when out of Miasma**
+- [x] **Cursed when out of Miasma**
   A player with no Miasma left becomes Cursed:
   - They lose 1 HP at the start of each of their turns.
   - The curse ends as soon as they gain Miasma again.
@@ -81,6 +81,7 @@ Playtest feedback, sorted by priority.
 - [ ] **iPad and touch screens**
   The game is very hard to use on iPad. Add board rotation and make camera controls work well with touch.
   On touch screens, dragging a finger should grab the board and move it with the finger. Today the drag points the camera at where to look instead. Navigation should feel natural, like moving a map.
+  Done: one-finger drag now grabs the view in the seat view and pans the table in the free camera; pinch zooms and two-finger twist turns. Still to test on a real iPad.
 
 - [x] **Camera indicator**
   Only in Bird view, Board view and Willpower view: show a frame around the screen with a **Back** button that returns to the player's seat view.
@@ -101,13 +102,13 @@ Playtest feedback, sorted by priority.
   Show the boss AI card under the boss armor card, in the same style as the armor card.
   A **Boss** button shows and hides the boss armor and boss attack cards.
 
-- [ ] **Board colour**
+- [x] **Board colour**
   Make the board dark grey.
 
-- [ ] **Boss AI card position during boss attacks**
+- [x] **Boss AI card position during boss attacks**
   When the boss attacks, the boss AI card floats on the right side of the screen instead of at the top.
 
-- [ ] **Lower the hand only after committing Willpower**
+- [x] **Lower the hand only after committing Willpower**
   The hand only slides down once the player has placed at least one card under Willpower.
 
 - [x] **Setup wizard: join a match**
@@ -141,7 +142,7 @@ Playtest feedback, sorted by priority.
 Cinematic moments show what's happening on the board as a short film: close-ups of the pieces, and other cinematic shots, like the giant chess game in the first Harry Potter film.
 The boss attack already has one. Build on it to make a shared system, then add the moments below.
 
-- [ ] **Cinematic moment system**
+- [x] **Cinematic moment system**
   - During a moment, hide the whole interface: hands, player areas, buttons and panels. Only the board is on screen.
   - The camera uses close-ups and other cinematic shots of the pieces involved.
   - When the moment ends, the camera and interface go back to where they were.
@@ -149,13 +150,13 @@ The boss attack already has one. Build on it to make a shared system, then add t
   - In multiplayer, every player sees the same moment at the same time.
   - Players can't skip moments.
 
-- [ ] **Boss moments**
+- [x] **Boss moments**
   - Boss attacks (already exists: move it onto the shared system)
   - Boss moves
   - Boss uses a spell
   - Boss AI card reveal
 
-- [ ] **Player moments**
+- [x] **Player moments**
   - Player moves
   - Player attacks
   - Player uses a spell
@@ -164,7 +165,7 @@ The boss attack already has one. Build on it to make a shared system, then add t
   - Player is knocked out
   - Player is out for good
 
-- [ ] **End of match moments**
+- [x] **End of match moments**
   - Game over
   - Victory screen
 

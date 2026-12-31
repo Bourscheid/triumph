@@ -26,7 +26,7 @@ Cards used for the same thing work together: their values add up.
 
 ## Your character (Awaken)
 
-Your character card lies face up in your Awaken space and stays there, even when you die. It has only its text. If that is a **spell**, it is free and on every round, before your other cards; click the card to switch it off or on. If it is a **passive**, it works all the time.
+Your character card lies face up in your Awaken space and stays there, even when you are knocked out. It has only its text. If that is a **spell**, it is free and on every round, before your other cards; click the card to switch it off or on. If it is a **passive**, it works all the time.
 
 ## Around your mat
 
