@@ -125,17 +125,21 @@ Playtest feedback, sorted by priority.
 
 ## P3: Polish and animation
 
-- [ ] **Shield value on the board**
+- [x] **Shield value on the board**
   Show the boss's shield value on the board.
+  Done: each hex next to the boss shows that side's armor value, painted on the stone and readable from outside the board (6 and 9 are underlined). Broken sides show the green mark instead.
 
-- [ ] **Turn change animation**
+- [x] **Turn change animation**
   Play an animation when the turn changes.
+  Done: a moment with the new turn number, who plays, who sits out and the draw.
 
-- [ ] **Phase indicators**
+- [x] **Phase indicators**
   Make it clear when the resolution phase starts, and show each phase of the round.
+  Done: a phase bar at the top centre (Turn N · Prepare · Players act · Boss acts · Next turn), and a "Resolution" moment with the order of play when everyone is ready.
 
-- [ ] **Pawn action animations**
+- [x] **Pawn action animations**
   Animate every pawn action (move, attack, abilities and so on). Use the combat animation style of Final Fantasy Tactics as the reference. These animations play inside the cinematic moments below.
+  Done: hop with squash and stretch when walking, wind-up and lunge to attack, white flash and knockback when hit, float and spin when casting, topple backwards when knocked out, and stand back up with a hop when they come back.
 
 ## Cinematic moments
 

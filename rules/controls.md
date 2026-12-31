@@ -29,7 +29,11 @@
 
 ## Cinematic moments
 
-When something happens on the board — the boss reveals its AI card, moves, attacks or casts a spell; a player moves, attacks, casts a spell, takes damage, is knocked out or rolls to come back; the match ends — the game plays it as a short film: the interface hides, black bars close in and the camera cuts to close-ups of the pieces. Online, everyone sees the moment at the same time. Moments can't be skipped. If a choice is needed in the middle (a target, a step), the moment ends and the interface comes back. While the boss acts, its AI card floats on the right of the screen.
+When something happens on the board — the boss reveals its AI card, moves, attacks or casts a spell; a player moves, attacks, casts a spell, takes damage, is knocked out or rolls to come back; the match ends — the game plays it as a short film: the interface hides, black bars close in and the camera cuts to close-ups of the pieces. Online, everyone sees the moment at the same time. Moments can't be skipped. When everyone is ready, a **Resolution** moment shows the order of play; when a new turn starts, a **Turn** moment shows who plays, who sits out and what everyone draws.
+
+**Phase bar** (top centre) — the turn number and the round's phases: Prepare, Players act, Boss acts, Next turn. The current one is lit.
+
+**Boss armor on the board** — each hex next to the boss shows that side's armor value: attacking from that hex hits that side. 6 and 9 are underlined so they read the same from across the board. If a choice is needed in the middle (a target, a step), the moment ends and the interface comes back. While the boss acts, its AI card floats on the right of the screen.
 
 ## Tools and game log (top left)
 

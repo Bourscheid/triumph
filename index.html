@@ -187,6 +187,14 @@
   :root { --tp: clamp(50px, 8.6vh, 84px); }
   #turnPanel { position: fixed; right: 16px; top: 12px; z-index: 3; display: none; align-items: flex-start; gap: calc(var(--tp) * .1); user-select: none; }
   #turnPanel.show { display: flex; }
+  #phaseBar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; display: none; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+    background: rgba(14, 12, 22, .72); backdrop-filter: blur(6px); box-shadow: 0 2px 12px rgba(0,0,0,.35); user-select: none; pointer-events: none; font: 600 12px/1 var(--font-ui, Inter, sans-serif); color: #a39cb3; }
+  #phaseBar.show { display: flex; }
+  #phaseBar b { padding: 6px 10px 6px 12px; color: #f4efe2; font-weight: 700; letter-spacing: .02em; }
+  #phaseBar span { padding: 6px 10px; border-radius: 999px; transition: background .3s, color .3s; white-space: nowrap; }
+  #phaseBar span.on { background: #f4efe2; color: #17131f; }
+  #phaseBar span.done { color: #6e6880; }
+  @media (max-width: 760px) { #phaseBar span:not(.on) { display: none; } }
   .tpP { position: relative; width: var(--tp); height: var(--tp); color: var(--pc); transform-origin: 50% 0; transition: transform .3s var(--ease), filter .3s, margin .3s; }
   .tpP[data-seat] { cursor: pointer; } .tpP svg.pt { display: block; width: 100%; height: 100%; overflow: visible; }
   .tpP[data-seat]:hover { filter: brightness(1.2); }
@@ -2079,7 +2087,7 @@ const Match = {
   clear() {
     this.timers.forEach(clearTimeout); this.timers = []; this.drawing = 0;
     this.epoch++; this.acting = null; this.lit = null; this.resolving = false;   // stops a turn being resolved
-    this.over = null; Cine.reset(); EndScreen.hide(); DieRoll.clear();
+    this.over = null; this.phase = 'prepare'; Cine.reset(); EndScreen.hide(); DieRoll.clear(); Boss.plates.forEach(pl => { pl.group.visible = false; });
     Move.cancel(); Boss.gen++; Tweens.clear(); Fx.clear(); BossFX.reset();   // gen: a boss turn still easing round doesn't land after the reset
     this.cards.forEach(c => c.dispose());
     this.players.forEach(p => (p.crystals || []).forEach(m => m.parent && m.parent.remove(m)));
@@ -2490,12 +2498,24 @@ const Match = {
   //   Spell → its card text is shown (spell logic isn't simulated yet)
   // Then the player's turn ends (discard / lock Defense / draw to 5) and the next one acts. The boss plays last (TBD).
   epoch: 0,              // bumped by clear(): a resolution in progress stops at its next await
+  phase: 'prepare',      // the round's phase for the phase bar: prepare → players → boss → next (TASKS.md P3)
   acting: null,          // { p, step } or { boss: true } while resolving (turn summary)
   lit: null,             // cards being resolved right now (glow)
   async resolveTurn() {
     const ep = this.epoch, alive = () => ep === this.epoch;
     const order = this.order(), home = Net.solo() ? 0 : Play.active ? Play.seat : null;   // the seat being viewed — back to it at the end (alone in the room: Player 1)
     this.cancel(); Play.handView = false; Play.handDown = false;
+    this.phase = 'players';
+    // the resolution begins: a short moment over the whole board with the order of play (TASKS.md P3)
+    await Cine.run('resolution', async () => {
+      Cine.wide({ orbit: 0.08, high: 0.8 });
+      const acts = order.filter(p => !p.resting).map(p => p.deckName);
+      Cine.title(`Turn ${this.turn}`, 'Resolution', [...acts, BOSS.name].join('  →  '));
+      Sound.whoosh(0.45, 0.2);
+      await wait(2000);
+      Cine.title();
+    });
+    if (!alive()) return;
     for (const p of order) {
       if (!alive()) return;
       if (p.resting) {                                  // not picked to play this turn (or lost it): nothing to resolve
@@ -2533,7 +2553,7 @@ const Match = {
   async beginTurn(nx) {
     const ep = this.epoch, alive = () => ep === this.epoch;
     this.resolving = true;                            // revival rolls first: nobody plays cards yet
-    this.next = nx;
+    this.next = nx; this.phase = 'next';
     this.players.forEach(p => { p.taunt = false; p.untargetable = false; p.tempDef = 0; p.tempFlex = []; p.defBonus = 0; });   // "until next turn" effects end
     // Cursed players (empty Miasma pile) lose 1 life first; a player it knocks out rolls from next turn on
     const fresh = new Set();
@@ -2544,6 +2564,17 @@ const Match = {
     this.players.forEach(p => { p.lostTurn = p.skipNext && !p.dead; p.skipNext = false; p.resting = !play.has(p); p.ready = p.resting; });
     // the Awaken spell is on again every turn
     this.players.forEach(p => { if (p.awake) this.setAction(p.awake, p.resting ? null : awakenDefault(p.awake)); });
+    // the turn changes: a moment with the new turn number, who plays and what everyone draws (TASKS.md P3)
+    await Cine.run('turnChange', async () => {
+      Cine.wide({ orbit: -0.1, high: 1.05, far: 1.05 });
+      const sit = this.players.filter(p => p.resting).map(p => p.deckName);
+      Cine.title(`Turn ${this.turn}`, nx.stunned ? 'The boss is stunned' : 'A new turn',
+        `Playing: ${[...play].map(p => p.deckName).join(', ') || 'nobody'}` + (sit.length ? `  ·  Sitting out: ${sit.join(', ')}` : '') + `  ·  Everyone draws ${nx.draw}`);
+      Sound.whoosh(0.55, 0.22);
+      await wait(2300);
+      Cine.title();
+    });
+    if (!alive()) return;
     let t = 300;
     if (nx.draw > 0) for (let k = 0; k < nx.draw; k++) this.players.forEach(p => this.drawLater(p, (t += 120)));
     Net.checkSync();
@@ -2552,7 +2583,7 @@ const Match = {
       (rest.length ? `. Sitting out: ${rest.map(p => p.deckName + (p.out ? ' (out for good)' : p.dead ? ' (knocked out)' : p.lostTurn ? ' (lost the turn)' : '')).join(', ')}` : '') +
       `. Everyone draws ${nx.draw} card${nx.draw === 1 ? '' : 's'}`);
     if (Play.active && this.me && this.me.resting && !this.me.dead) Fx.banner(`${this.me.area.player.name} rests`, this.me.lostTurn ? 'Hit by the boss: this player loses this turn.' : `The boss's card lets ${play.size} player${play.size === 1 ? '' : 's'} play this turn.`, null, 2600);
-    this.resolving = false;
+    this.resolving = false; this.phase = 'prepare';
     this.seatGoal(); invalidate();
     if (this.players.every(p => p.ready)) { this.resolving = true; this.timers.push(setTimeout(() => this.resolveTurn(), 1600)); }   // nobody can play
   },
@@ -2569,6 +2600,7 @@ const Match = {
       Cine.close(p.pawn, { side: 1, dist: 4.2, h: 3.0, fov: 30 });
       await wait(450);
       Sound.crack(); Sound.thud(1); CamShake.hit(0.18, 500);
+      await Pawns.topple(p.pawn);
       this.deadLook(p, true);
       Fx.float(Pawns.top(p.pawn), out ? `${p.deckName} is out for good` : `${p.deckName} is knocked out`, 'hurt big', 2000);
       Cine.caption(out ? `${p.deckName} is out for good` : `${p.deckName} is knocked out`,
@@ -2597,6 +2629,8 @@ const Match = {
   deadLook(p, on) {
     const pw = p.pawn;
     if (pw) {
+      if (on && !pw.down && !pw.busy) Pawns.lie(pw, 1.42);                // a restored match: knocked out = lying down
+      if (!on && pw.down && !pw.rising) { Pawns.lie(pw, 0); pw.down = 0; }
       if (!pw.baseColor) pw.baseColor = pw.mat.color.clone();
       pw.mat.color.copy(on ? new THREE.Color('#9a95a8') : pw.baseColor); pw.mat.emissive.copy(pw.mat.color);
       pw.mat.transparent = on; pw.mat.opacity = on ? 0.35 : 1; pw.mat.depthWrite = !on; pw.mat.needsUpdate = true;
@@ -2611,6 +2645,7 @@ const Match = {
   },
   revive(p) {
     Object.assign(p, { dead: false, life: 1, reviveMax: REVIVE_MAX });
+    Pawns.rise(p.pawn);
     this.deadLook(p, false);
     Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#6fe0c0', 900); Sound.purify();
     Fx.float(Pawns.top(p.pawn), 'Back in the game · 1 life', 'purify', 1800);
@@ -2678,7 +2713,7 @@ const Match = {
     return !!this.over;
   },
   async finish(won) {
-    this.over = { won, turn: this.turn };
+    this.over = { won, turn: this.turn }; Boss.updateArmor();
     this.epoch++;                                     // the turn in progress stops at its next await (every computer does the same)
     this.resolving = true; this.acting = null; this.lit = null;
     Move.cancel(); Aim.cancel(); Ask.cancel(); BossTurnCard.hide(); Boss.showAttack(null); BossPlan.clear(); AttackLines.hide();
@@ -2690,6 +2725,7 @@ const Match = {
   // --- Boss turn: reveal the top AI card and follow it (target → move → attack → effects, in the card's order)
   async bossTurn(alive) {
     await BossPlan.settle(); if (!alive()) return null;
+    this.phase = 'boss';
     return Cine.run('bossTurn', () => this.bossActs(alive));
   },
   async bossActs(alive) {    // a look-at-target turn in progress ends first (same facing everywhere)
@@ -3046,6 +3082,7 @@ const Match = {
       Cine.close(p.pawn, { side: 1, dist: 5.6, h: 2.6, fov: 32, orbit: 0.35 });
       Cine.caption(c.zone === 'awake' ? `${p.deckName} uses their Awaken spell` : `${p.deckName} casts ${c.data.name}`, c.data.description || '');
       Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#c58cff', 1100);
+      Pawns.chant(p.pawn);
       await wait(600);
       Fx.banner(`✦ ${c.data.name}`, c.data.description || '(no spell text)', L.spell.length ? null : 'This card has no spell effect', 2400);
       Fx.float(Pawns.top(p.pawn), `✦ ${c.data.name}`);
@@ -4336,6 +4373,25 @@ const PORTRAITS = {
     <path d="M50 16L62 34 66 54 59 73 50 82 41 73 34 54 38 34Z" fill="#f1eef6" stroke="#0b0810" stroke-width="3" stroke-linejoin="round"/><path d="M50 16L62 34 66 54 59 73 50 82Z" fill="#a19ab3"/>
     <path d="M38 46L48.5 53 47 58 39 53ZM62 46L51.5 53 53 58 61 53Z" fill="#0b0810"/><path d="M40 49l6.5 4.3-.8 2-5.2-3.3zM60 49l-6.5 4.3.8 2 5.2-3.3z" fill="#ff4a5e"/><path d="M50 60v16M45 64v7M55 64v7" stroke="#0b0810" stroke-width="2" stroke-linecap="round"/>`,
 };
+// Phase bar (top centre, TASKS.md P3): the turn number and the round's four phases, the current one lit
+const PhaseBar = (() => {
+  const el = document.createElement('div'); el.id = 'phaseBar'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
+  const KEYS = [['prepare', 'Prepare'], ['players', 'Players act'], ['boss', 'Boss acts'], ['next', 'Next turn']];
+  el.innerHTML = '<b></b>' + KEYS.map(([k, n]) => `<span data-k="${k}">${n}</span>`).join('');
+  const turnEl = el.querySelector('b'), spans = [...el.querySelectorAll('span')];
+  let sig = '';
+  return {
+    el,
+    update() {
+      const on = Match.started && !Match.over, ph = Match.phase || 'prepare', s = on ? `${Match.turn}|${ph}` : '';
+      if (s === sig) return; sig = s;
+      el.classList.toggle('show', on); if (!on) return;
+      turnEl.textContent = `Turn ${Match.turn}`;
+      const i = KEYS.findIndex(([k]) => k === ph);
+      spans.forEach((sp, j) => { sp.classList.toggle('on', j === i); sp.classList.toggle('done', j < i); });
+    },
+  };
+})();
 // Turn order (top right, during a match): see #turnPanel in the styles. Clicking a player's portrait takes their seat.
 const TurnUI = {
   el: $('turnPanel'), sig: '', key: '',
@@ -4430,7 +4486,7 @@ function frame(now) {
   if (InspectVeil.step()) invalidate();
   const showEnd = Play.active && Match.started && !!Match.me && !Match.inspect && !(Match.drag && Match.drag.moved);
   if (showEnd !== endTurnShown) { endTurnShown = showEnd; $('endTurn').classList.toggle('show', showEnd); }
-  TurnUI.update(); Hud.update();
+  TurnUI.update(); Hud.update(); PhaseBar.update();
   if (fade(ring.material, hover ? 0.55 : 0, 0.2)) invalidate();
   ring.layers.mask = slotRing.layers.mask = ring.material.opacity > 0.002 ? 1 : 0;   // perf: not drawn while faded out
   Seats.areas.forEach(a => {
@@ -5118,6 +5174,26 @@ function miniBase(size, facingColor) {
 // rotate a horizontal direction clockwise seen from above (toward its right) by `a` radians
 const turnRight = (v, a) => new THREE.Vector3(v.x * Math.cos(a) - v.z * Math.sin(a), 0, v.z * Math.cos(a) + v.x * Math.sin(a));
 const BOSS_F0 = new THREE.Vector3(SQ3 / 2, 0, 1.5).normalize();   // facing 0: toward the neighbour hex (0, +1), Player 1's side
+// A boss armor value lying on a hex next to it: a shield outline and the number, like a mark painted on the stone
+function armorPlate() {
+  const S = 256, c = makeCanvas(S, S), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
+  const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(R * 0.78, R * 0.78), mat); m.rotation.x = -Math.PI / 2; m.position.z = R * 0.12; m.renderOrder = 2;
+  const group = new THREE.Group(); group.add(m); group.visible = false; boardInner.add(group);
+  let n = null;
+  const draw = () => {
+    const g = c.getContext('2d'); g.clearRect(0, 0, S, S);
+    g.save(); g.translate(S / 2, S / 2 + 4); g.scale(1.25, 1.25);
+    g.beginPath(); g.moveTo(0, -84); g.bezierCurveTo(24, -68, 50, -62, 74, -62); g.bezierCurveTo(78, 6, 52, 58, 0, 86); g.bezierCurveTo(-52, 58, -78, 6, -74, -62); g.bezierCurveTo(-50, -62, -24, -68, 0, -84); g.closePath();
+    g.restore();
+    g.fillStyle = 'rgba(30, 22, 48, 0.55)'; g.fill(); g.lineWidth = 7; g.strokeStyle = 'rgba(214, 204, 242, 0.75)'; g.stroke();
+    g.font = `700 118px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(244, 240, 255, 0.92)'; g.fillText(n, S / 2, S / 2 + 10);
+    if (/^[69]$/.test(String(n))) g.fillRect(S / 2 - 26, S / 2 + 62, 52, 9);   // seen from across the board a 6 would read 9: underlined, like on dice
+    t.needsUpdate = true;
+  };
+  document.fonts?.ready.then(() => { if (n != null) { draw(); invalidate(); } });
+  return { group, set(v) { if (v !== n) { n = v; draw(); } } };
+}
 const Boss = (() => {
   // base 1.44 × one hex (1.2 × 1.5 × 0.8); facing mark in the palette's red (Player 4 crimson)
   const { group, top, k } = miniBase(1.44, '#a8454f');   // origin = hex centre on the board surface; local -z = facing
@@ -5151,17 +5227,25 @@ const Boss = (() => {
       return Grid.hexAt(c.x, c.z);
     },
     // broken armor: a glowing green hex on the board where the core is exposed (attack from there); its shield is gone (Vitals)
-    marks: [],
+    marks: [], plates: [],
     updateArmor() {
       if (!this.marks.length) for (let i = 0; i < 6; i++) {
         const m = new THREE.Mesh(MOVE_HEX, new THREE.MeshBasicMaterial({ color: '#2fd27a', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
         const e = new THREE.LineLoop(MOVE_EDGE, new THREE.LineBasicMaterial({ color: '#5cff9d', toneMapped: false }));
         e.position.y = 0.003; m.add(e); m.renderOrder = 3; m.visible = false; boardInner.add(m); this.marks.push(m);
       }
+      if (!this.plates.length) for (let i = 0; i < 6; i++) this.plates.push(armorPlate());
+      const c = Grid.hexCenter(this.q, this.r), won = !!(Match.over && Match.over.won);
       ARMOR_SIDES.forEach(([side], i) => {
-        const [q, r] = this.sideHex(i), m = this.marks[i];
+        const [q, r] = this.sideHex(i), m = this.marks[i], on = Board.occ.has(Grid.key(q, r));
         m.position.copy(Grid.hexCenter(q, r)).setY(THICK + 0.016);
-        m.visible = !!BOSS.broken[side] && Board.occ.has(Grid.key(q, r));
+        m.visible = !!BOSS.broken[side] && on;
+        // the side's armor value, printed on the hex an attack from there hits it through (TASKS.md P3)
+        const pl = this.plates[i], h = Grid.hexCenter(q, r);
+        pl.set(BOSS.armor[side]);
+        pl.group.position.copy(h).setY(THICK + 0.012);
+        pl.group.rotation.y = Math.atan2(-(c.x - h.x), -(c.z - h.z));        // the number's top points at the boss: it reads from outside
+        pl.group.visible = on && !BOSS.broken[side] && !won && !!Match.started;
       });
       invalidate();
     },
@@ -5286,7 +5370,8 @@ const Pawns = {
       group.add(fig);
       group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       boardInner.add(group);
-      const pw = { player: p, group, mat, q: 0, r: 0, pos: new THREE.Vector3(), lift: 0, yaw: 0, off: new THREE.Vector3(), busy: false };
+      group.rotation.order = 'YXZ';                 // turn first, then lean / fall along the facing (action animations)
+      const pw = { player: p, group, fig, mat, q: 0, r: 0, pos: new THREE.Vector3(), lift: 0, yaw: 0, off: new THREE.Vector3(), busy: false, flash: 0, down: 0, rb: 500 * k };
       p.pawn = pw; this.list.push(pw);
       this.park(pw);                               // off the board: the player picks the starting hex (deploy)
 
@@ -5317,7 +5402,7 @@ const Pawns = {
   // Keep it a pure turn about Y.
   upright(pw) {
     const e = new THREE.Euler().setFromQuaternion(pw.group.quaternion, 'YXZ');
-    pw.group.rotation.set(0, e.y, 0);
+    pw.group.rotation.set(pw.down || 0, e.y, 0, 'YXZ');
   },
   onTable(pw) {
     if (pw.group.parent === scene) return;
@@ -5346,30 +5431,83 @@ const Pawns = {
     pw.yaw = snapYaw(Math.atan2(-(b.x - c.x), -(b.z - c.z)));
   },
   top(pw) { return pw.group.getWorldPosition(new THREE.Vector3()).setY(THICK + 1.35 * MINI_R); },        // above the pawn's head (floating text)
-  // attack: dash forward along dir, resolve at impact, then ease back
-  async lunge(pw, dir, dist) {
-    pw.busy = true;
-    await Tweens.run(170, t => pw.off.copy(dir).multiplyScalar(dist * t * t));
-    Tweens.run(330, t => { pw.off.copy(dir).multiplyScalar(dist * (1 - easeInOut(t))); if (t >= 1) { pw.off.set(0, 0, 0); pw.busy = false; } });
-    Sound.whoosh(0.2, 0.12);
+  // ---- Action animations (TASKS.md P3), in the style of tactics games: every move a pawn makes reads at a glance.
+  // dir/off are in the board frame (the pawn's parent); lean = pitch along the facing (− forward, + back).
+  // walk one hex: crouch, a hop that stretches, a squash on landing
+  async hop(pw, b, ms = 460) {
+    pw.busy = true; const a = pw.pos.clone(), fig = pw.fig.scale;
+    await Tweens.run(ms, t => {
+      const u = THREE.MathUtils.clamp((t - 0.18) / 0.64, 0, 1);         // the air time
+      pw.pos.lerpVectors(a, b, easeInOut(u));
+      pw.off.set(0, Math.sin(Math.PI * u) * 0.5, 0);
+      const sq = t < 0.18 ? 1 - 0.16 * Math.sin(Math.PI / 2 * t / 0.18) : t < 0.82 ? 0.84 + 0.24 * Math.min(1, (t - 0.18) / 0.12) - 0.08 * u : 1 - 0.12 * Math.sin(Math.PI * (t - 0.82) / 0.18);
+      fig.y = t < 0.18 ? sq : t < 0.82 ? Math.min(1.08, sq) : sq; fig.x = fig.z = 1 / Math.sqrt(fig.y);
+      pw.group.rotation.x = u > 0 && u < 1 ? -0.12 * Math.sin(Math.PI * u) : 0;
+    });
+    fig.set(1, 1, 1); pw.group.rotation.x = 0; pw.off.set(0, 0, 0); pw.busy = false;
   },
-  // struck: a short jolt away from the blow that rattles out on the spot (the pawn never leaves its hex)
+  // attack: lean back to wind up, dash forward leaning into the blow (resolves at impact), then ease back
+  async lunge(pw, dir, dist) {
+    pw.busy = true; const g = pw.group;
+    await Tweens.run(260, t => { const e = easeInOut(t); pw.off.copy(dir).multiplyScalar(-0.14 * e); g.rotation.x = 0.26 * e; pw.fig.scale.y = 1 - 0.1 * e; });
+    Sound.whoosh(0.2, 0.12);
+    await Tweens.run(130, t => { pw.off.copy(dir).multiplyScalar(-0.14 + (dist + 0.14) * t * t); g.rotation.x = 0.26 - 0.66 * t; pw.fig.scale.y = 0.9 + 0.16 * t; });
+    Tweens.run(380, t => {
+      const e = easeInOut(t); pw.off.copy(dir).multiplyScalar(dist * (1 - e)); g.rotation.x = -0.4 * (1 - e); pw.fig.scale.y = 1.06 - 0.06 * e;
+      if (t >= 1) { pw.off.set(0, 0, 0); g.rotation.x = 0; pw.fig.scale.y = 1; pw.busy = false; }
+    });
+  },
+  // struck: a white flash, knocked back half a step leaning away, a rattle, then it steps back into place
   shake(pw, from) {
     const dir = pw.pos.clone().sub(from).setY(0); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-    const side = new THREE.Vector3(-dir.z, 0, dir.x);
-    Sound.thud(0.7);
-    return Tweens.run(480, t => {
-      const k = (1 - t) * (1 - t);
+    const side = new THREE.Vector3(-dir.z, 0, dir.x), front = new THREE.Vector3(-Math.sin(pw.yaw), 0, -Math.cos(pw.yaw));
+    const away = -Math.sign(front.dot(dir) || 1);   // lean away from the blow: + (back) if it comes from the front
+    Sound.thud(0.7); pw.flash = performance.now();
+    if (pw.down) return Promise.resolve();
+    return Tweens.run(620, t => {
+      const k = (1 - t) * (1 - t), kb = t < 0.15 ? t / 0.15 : 1 - easeInOut((t - 0.15) / 0.85);
       pw.busy = t < 1;
-      pw.off.copy(dir).multiplyScalar(0.13 * k * Math.cos(t * 34)).addScaledVector(side, 0.07 * k * Math.sin(t * 47));
-      pw.group.rotation.z = 0.09 * k * Math.sin(t * 40);
-      if (t >= 1) { pw.off.set(0, 0, 0); pw.group.rotation.z = 0; }
+      pw.off.copy(dir).multiplyScalar(0.3 * kb + 0.08 * k * Math.cos(t * 34)).addScaledVector(side, 0.06 * k * Math.sin(t * 47));
+      pw.off.y = 0.12 * Math.sin(Math.PI * Math.min(1, t / 0.3));
+      pw.group.rotation.x = away * 0.32 * kb; pw.group.rotation.z = 0.08 * k * Math.sin(t * 40);
+      if (t >= 1) { pw.off.set(0, 0, 0); pw.group.rotation.x = pw.group.rotation.z = 0; }
     });
   },
   // defense: a quick crouch behind the guard
   brace(pw) {
     pw.busy = true;
-    return Tweens.run(420, t => { pw.group.scale.y = 1 - Math.sin(Math.PI * t) * 0.22; if (t >= 1) { pw.group.scale.y = 1; pw.busy = false; } });
+    return Tweens.run(420, t => { pw.fig.scale.y = 1 - Math.sin(Math.PI * t) * 0.22; if (t >= 1) { pw.fig.scale.y = 1; pw.busy = false; } });
+  },
+  // spell: the pawn floats up, turns a full circle glowing in the spell's light, and settles back down
+  chant(pw, ms = 1500) {
+    pw.busy = true; const f = pw.fig;
+    return Tweens.run(ms, t => {
+      const up = Math.sin(Math.PI * Math.min(1, t * 1.15)), e = easeInOut(t);
+      pw.off.set(0, 0.42 * up + 0.04 * Math.sin(t * 22) * up, 0); f.rotation.y = Math.PI * 2 * e;
+      pw.flash = performance.now() - 200 * (1 - up);    // a soft, held glow
+      if (t >= 1) { pw.off.set(0, 0, 0); f.rotation.y = 0; pw.busy = false; }
+    });
+  },
+  // knocked out: it staggers, then topples backwards onto the board and stays down (pivoting on the back of its base)
+  lie(pw, a) {
+    pw.down = a; const back = new THREE.Vector3(Math.sin(pw.yaw), 0, Math.cos(pw.yaw)), rb = pw.rb;
+    pw.group.rotation.x = a; pw.off.copy(back).multiplyScalar(rb * (1 - Math.cos(a))).setY(rb * Math.sin(a));
+  },
+  async topple(pw) {
+    pw.busy = true;
+    await Tweens.run(360, t => { pw.group.rotation.z = 0.1 * Math.sin(t * 18) * (1 - t); pw.group.rotation.x = -0.12 * Math.sin(Math.PI * t); });
+    pw.group.rotation.z = 0;
+    const A = 1.42;
+    await Tweens.run(520, t => this.lie(pw, A * (t < 0.8 ? (t / 0.8) ** 2 : 1 - 0.06 * Math.sin(Math.PI * (t - 0.8) / 0.2))));
+    this.lie(pw, A); Sound.thud(0.9); pw.busy = false; renderer.shadowMap.needsUpdate = true;
+  },
+  // back in the game: it rights itself and gives a little hop
+  async rise(pw) {
+    if (!pw.down) return; pw.busy = true; pw.rising = true; const a0 = pw.down;
+    await Tweens.run(560, t => this.lie(pw, a0 * (1 - easeInOut(t))));
+    this.lie(pw, 0); pw.down = 0;
+    await Tweens.run(300, t => { pw.off.y = 0.3 * Math.sin(Math.PI * t); });
+    pw.off.set(0, 0, 0); pw.busy = false; pw.rising = false; renderer.shadowMap.needsUpdate = true;
   },
   place(pw, q, r, snap = false) {
     this.onBoard(pw);
@@ -5424,12 +5562,13 @@ const Pawns = {
         goal = d.ok ? _hh.copy(Grid.hexCenter(d.q, d.r)).setY(THICK + 0.45) : (d.point ? _hh.copy(d.point).setY(THICK + 0.6) : pw.pos);
       }
       const g = pw.group.position;
-      if (pw.busy) { g.copy(pw.pos).add(pw.off); moving = true; }                 // animated (walk / lunge / brace)
+      if (pw.busy || pw.down) { g.copy(pw.pos).add(pw.off); if (pw.busy) moving = true; }   // animated (hop / lunge / brace / fall), or lying knocked out
       else if (g.distanceToSquared(goal) > 1e-7) { g.lerp(goal, d && d.pw === pw ? 0.35 : 0.2); moving = true; } else g.copy(goal);
       const ry = pw.group.rotation, dy = Math.atan2(Math.sin(pw.yaw - ry.y), Math.cos(pw.yaw - ry.y));
       if (Math.abs(dy) > 1e-3) { ry.y += dy * 0.18; moving = true; } else ry.y = pw.yaw;
       const glow = (d && d.pw === pw) || this.hover === pw || this.held === pw ? 0.45 : !pw.placed ? 0.25 + 0.2 * Math.sin(performance.now() / 260) : 0.08;
-      pw.mat.emissiveIntensity += (glow - pw.mat.emissiveIntensity) * 0.25;
+      const fl = pw.flash ? (performance.now() - pw.flash) / 420 : 1;            // struck / chanting: a bright flash that fades
+      if (fl < 1) { pw.mat.emissiveIntensity = Math.max(glow, 1.6 * (1 - fl)); moving = true; } else { pw.flash = 0; pw.mat.emissiveIntensity += (glow - pw.mat.emissiveIntensity) * 0.25; }
       if (Math.abs(glow - pw.mat.emissiveIntensity) > 0.003 || !pw.placed) moving = true;
     });
     return moving;
@@ -6145,9 +6284,10 @@ const BossFX = (() => {
 /* ================================================================== */
 const Cine = (() => {
   const el = document.createElement('div'); el.id = 'cine'; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = '<div class="bar top"></div><div class="bar bot"><div class="cap"><b></b><span></span></div></div>';
+  el.innerHTML = '<div class="bar top"></div><div class="bar bot"><div class="cap"><b></b><span></span></div></div><div class="ttl"><small></small><h2></h2><i></i><p></p></div>';
   document.body.appendChild(el);
   const capT = el.querySelector('.cap b'), capS = el.querySelector('.cap span'), cap = el.querySelector('.cap');
+  const ttl = el.querySelector('.ttl'), [ttlK, ttlH, , ttlP] = ttl.children;
   const css = document.createElement('style');
   css.textContent = `
   #cine { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
@@ -6156,6 +6296,17 @@ const Cine = (() => {
   #cine.on .bar { transform: none; }
   #cine .cap { text-align: center; color: #f4efe2; opacity: 0; transition: opacity .35s; padding: 0 24px; max-width: 900px; }
   #cine .cap.show { opacity: 1; }
+  #cine .ttl { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 4vh 0 3.4vh; text-align: center; color: #f4efe2; opacity: 0; transition: opacity .4s; text-shadow: 0 2px 18px rgba(0,0,0,.7);
+    background: linear-gradient(90deg, transparent, rgba(8, 6, 14, .72) 22%, rgba(8, 6, 14, .72) 78%, transparent); }
+  #cine .ttl.show { opacity: 1; }
+  #cine .ttl small { display: block; font: 600 clamp(12px, 1.9vh, 18px)/1 var(--font-ui, Inter, sans-serif); letter-spacing: .4em; text-transform: uppercase; color: #c9c2d6; }
+  #cine .ttl h2 { margin: .25em 0 .2em; font: 700 clamp(40px, 9vh, 96px)/1 Merriweather, serif; letter-spacing: .02em; }
+  #cine .ttl.show h2 { animation: cineTtl 1.1s cubic-bezier(.2, .7, .2, 1) both; }
+  #cine .ttl i { display: block; height: 2px; width: min(520px, 60vw); margin: 0 auto .9em; background: linear-gradient(90deg, transparent, #f4efe2, transparent); transform: scaleX(0); }
+  #cine .ttl.show i { animation: cineLine .9s .25s cubic-bezier(.4, 0, .2, 1) both; }
+  #cine .ttl p { margin: 0 auto; max-width: 80vw; font: 400 clamp(13px, 2vh, 18px)/1.4 var(--font-ui, Inter, sans-serif); color: #ddd6ea; }
+  @keyframes cineTtl { from { opacity: 0; letter-spacing: .5em; filter: blur(6px); } to { opacity: 1; letter-spacing: .02em; filter: none; } }
+  @keyframes cineLine { to { transform: none; } }
   #cine .cap b { display: block; font: 700 clamp(18px, 3.1vh, 30px)/1.15 Merriweather, serif; letter-spacing: .01em; }
   #cine .cap span { display: block; margin-top: 4px; font: 400 clamp(12px, 1.7vh, 16px)/1.35 var(--font-ui, Inter, sans-serif); color: #c9c2d6; }
   body.cine > :not(canvas):not(#cine):not(#askUI):not(#bossTurn):not(#fxLabels):not(#endScreen):not(#nightVeil):not(script):not(style) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
@@ -6209,7 +6360,7 @@ const Cine = (() => {
     // an interactive step (choosing a target, walking) needs the interface: the moment ends now
     yield() { if (depth > 0) { depth = 0; api.finish(); } },
     finish() {
-      document.body.classList.remove('cine'); el.classList.remove('on'); cap.classList.remove('show');
+      document.body.classList.remove('cine'); el.classList.remove('on'); cap.classList.remove('show'); ttl.classList.remove('show');
       shot = null; api.name = '';
       Seats.hide(false);
       if (Play.active) { _e.setFromQuaternion(camera.quaternion, 'YXZ'); Play.pitch = _e.x; Play.yaw = _e.y; }   // the seat view eases back from here
@@ -6222,7 +6373,13 @@ const Cine = (() => {
       }
       hoverDirty = true; invalidate(3);
     },
-    reset() { depth = 0; shot = null; document.body.classList.remove('cine'); el.classList.remove('on'); cap.classList.remove('show'); api.name = ''; },
+    reset() { depth = 0; shot = null; document.body.classList.remove('cine'); el.classList.remove('on'); cap.classList.remove('show'); ttl.classList.remove('show'); api.name = ''; },
+    // a big title in the middle of the frame (turn change, resolution); no arguments hides it
+    title(big, kicker = '', sub = '') {
+      if (!big) { ttl.classList.remove('show'); return; }
+      ttlH.textContent = big; ttlK.textContent = kicker; ttlP.textContent = sub;
+      ttl.classList.remove('show'); void ttl.offsetWidth; ttl.classList.add('show');
+    },
     async run(name, fn) {
       api.begin(name);
       try { return await fn(); } finally { api.end(); }
@@ -6559,8 +6716,8 @@ const Move = {
         if (this.st !== s) return;
         const a = pw.pos.clone(), b = Grid.hexCenter(q, r).setY(THICK);
         Pawns.faceHex(pw, q, r);
-        await Tweens.run(420, k => { const e = easeInOut(k); pw.pos.lerpVectors(a, b, e); pw.off.set(0, Math.sin(Math.PI * k) * 0.32, 0); });
-        pw.q = q; pw.r = r; pw.off.set(0, 0, 0); s.used++; Sound.thud(0.35);
+        await Pawns.hop(pw, b); pw.busy = true;
+        pw.q = q; pw.r = r; s.used++; Sound.thud(0.35);
       }
       await wait(450);
     });
