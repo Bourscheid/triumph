@@ -320,6 +320,7 @@
   <button class="g-ib tool" id="prepareTool" data-tip="Settings (B)" aria-label="Settings" aria-controls="panel" aria-expanded="false"><svg class="g-i" viewBox="0 0 24 24"><path d="M4 7.5h8.5M17.5 7.5H20M4 16.5h2.5M11.5 16.5H20"/><circle cx="15" cy="7.5" r="2.5"/><circle cx="9" cy="16.5" r="2.5"/></svg></button>
   <button class="g-ib tool" id="sceneTool" data-tip="Scene (K)" aria-label="Scene"><svg class="g-i" viewBox="0 0 24 24"><circle cx="16.5" cy="7" r="2.4"/><path d="M2.5 19.5l6.3-9.2 4.4 6.1 2.7-3.5 5.6 6.6z"/></svg></button>
   <button class="g-ib tool" id="rulesTool" data-tip="Rules" aria-label="Rules" aria-controls="rules" aria-expanded="false"><svg class="g-i" viewBox="0 0 24 24"><path d="M3.5 5.6c2.9-1.4 5.9-1.3 8.5.6 2.6-1.9 5.6-2 8.5-.6v13.2c-2.9-1.4-5.9-1.3-8.5.6-2.6-1.9-5.6-2-8.5-.6z"/><path d="M12 6.2v13.4"/></svg></button>
+  <button class="g-ib tool" id="momentsTool_btn" data-tip="Moments: adjust the cinematic moments (design tool)" aria-label="Moments"><svg class="g-i" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></button>
   <div class="spacer"></div>
   <button class="g-ib tool" id="saveTool" data-tip="Download the campaign save (.json)" aria-label="Download campaign save"><svg class="g-i" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg></button>
 </nav>
@@ -3461,6 +3462,7 @@ function openDock(which) {                          // 'panel' | 'scene' | 'rule
   if (which !== 'panel' && panelOpen) setPanel(false);
   if (which !== 'scene' && Scene.on) Scene.toggle(false);
   if (which !== 'rules' && Rules.on) Rules.show(false);
+  if (which !== 'moments' && MomentsUI && MomentsUI.isOpen()) MomentsUI.toggle(window.Triumph, false);
   if (which && !Rail.on) Rail.show(true);
 }
 function setPanel(open) {
@@ -3803,6 +3805,12 @@ cv.addEventListener('dblclick', () => { if (Play.active || Match.started) return
 $('sceneTool').onclick = () => Scene.toggle();
 $('rulesTool').onclick = () => Rules.show(!Rules.on);
 $('saveTool').onclick = () => Campaign.download();
+// Moments tool (design tool, host only): loaded the first time it opens, from its own file
+let MomentsUI = null;
+$('momentsTool_btn').onclick = async () => {
+  try { MomentsUI ||= await import('./tools/moments.js'); if (await MomentsUI.toggle(window.Triumph)) openDock('moments'); }
+  catch (e) { setStatus('The Moments tool could not load: ' + e.message); }
+};
 
 /* ---- Chat log: every status message and announcement, top left. A new line shows for 3 s; hovering shows the
    last few; clicking opens the whole match's log (scrollable, dark fill). Kept in the campaign (Campaign.log). ---- */
@@ -3925,7 +3933,7 @@ function mdToHtml(md) {
 }
 
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'b' || e.key === 'B') setPanel(!panelOpen);
   if (e.key === 'Escape') { if (Pawns.held) Pawns.hold(null); else if (Match.inspect) { Match.inspect = null; invalidate(); } else if (Chat.open) Chat.toggle(false); else openDock(null); }
@@ -6482,7 +6490,7 @@ const Cine = (() => {
   @keyframes cineLine { to { transform: none; } }
   #cine .cap b { display: block; font: 700 clamp(18px, 3.1vh, 30px)/1.15 Merriweather, serif; letter-spacing: .01em; }
   #cine .cap span { display: block; margin-top: 4px; font: 400 clamp(12px, 1.7vh, 16px)/1.35 var(--font-ui, Inter, sans-serif); color: #c9c2d6; }
-  body.cine > :not(canvas):not(#cine):not(#askUI):not(#bossTurn):not(#fxLabels):not(#endScreen):not(#nightVeil):not(script):not(style) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+  body.cine > :not(canvas):not(#cine):not(#askUI):not(#bossTurn):not(#fxLabels):not(#endScreen):not(#nightVeil):not(#momentsTool):not(script):not(style) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
   body.cine #fxLabels { z-index: 21; }
   `;
   document.head.appendChild(css);
@@ -8107,7 +8115,7 @@ const Start = (() => {
 })();
 
 // Exposed for console tinkering / future game code
-window.Triumph = { Cine, EndScreen, DieRoll, MiasmaOrb, MiasmaFX, Rail, AttackLines, Hud, Vitals, BossTurnCard, BoardTurn, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Totals, Move, Aim, Ask, Fx, BOSS, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
+window.Triumph = { invalidate, Moments, MOMENT_INFO, MOMENT_VARS, DEFAULT_MOMENTS, fillText, Cine, EndScreen, DieRoll, MiasmaOrb, MiasmaFX, Rail, AttackLines, Hud, Vitals, BossTurnCard, BoardTurn, Net, Grid, Board, Seats, Match, Play, Bird, Boss, Pawns, Totals, Move, Aim, Ask, Fx, BOSS, BossCard, Crystals, BossPlan, TurnUI, TestTools, Logic, SleeveDie, Chat, Rules, Campaign, Start, Scene, BUILTIN_PRESETS, applyLayout, camera, controls, camGoal, renderer };
 </script>
 </body>
 </html>

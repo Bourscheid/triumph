@@ -1,0 +1,700 @@
+{
+  "version": 1,
+  "moments": {
+    "resolution": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Wide, order of play",
+          "hold": 2000,
+          "camera": {
+            "type": "wide",
+            "high": 0.8
+          },
+          "move": {
+            "orbit": 4.6
+          },
+          "text": {
+            "title": {
+              "big": "Turn {turn}",
+              "kicker": "Resolution",
+              "sub": "{order}"
+            }
+          }
+        }
+      ]
+    },
+    "turnChange": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "New turn",
+          "if": [
+            "!stunned"
+          ],
+          "hold": 2300,
+          "camera": {
+            "type": "wide",
+            "high": 1.05,
+            "far": 1.05
+          },
+          "move": {
+            "orbit": -5.7
+          },
+          "text": {
+            "title": {
+              "big": "Turn {turn}",
+              "kicker": "A new turn",
+              "sub": "Playing: {playing}{sittingOutText}  ·  Everyone draws {draw}"
+            }
+          }
+        },
+        {
+          "cue": "start",
+          "name": "New turn (boss stunned)",
+          "if": [
+            "stunned"
+          ],
+          "hold": 2300,
+          "camera": {
+            "type": "wide",
+            "high": 1.05,
+            "far": 1.05
+          },
+          "move": {
+            "orbit": -5.7
+          },
+          "text": {
+            "title": {
+              "big": "Turn {turn}",
+              "kicker": "The boss is stunned",
+              "sub": "Playing: {playing}{sittingOutText}  ·  Everyone draws {draw}"
+            }
+          }
+        }
+      ]
+    },
+    "playerAttack": {
+      "shots": [
+        {
+          "cue": "aim",
+          "name": "Over the shoulder",
+          "hold": 900,
+          "camera": {
+            "type": "over",
+            "subject": "actor",
+            "subject2": "target",
+            "fov": 40
+          },
+          "text": {
+            "caption": {
+              "title": "{player} attacks",
+              "sub": "Attack {damage} on {target}"
+            }
+          }
+        },
+        {
+          "cue": "impact",
+          "name": "Cut to the target",
+          "if": [
+            "hit"
+          ],
+          "camera": {
+            "type": "close",
+            "subject": "target",
+            "from": "actor",
+            "angle": 15.5,
+            "fov": 34
+          },
+          "move": {
+            "shake": {
+              "strength": 0.14,
+              "ms": 380
+            }
+          }
+        },
+        {
+          "cue": "impact",
+          "name": "Two-shot on a miss",
+          "if": [
+            "!hit"
+          ],
+          "camera": {
+            "type": "two",
+            "subject": "actor",
+            "subject2": "target",
+            "fov": 42
+          }
+        }
+      ]
+    },
+    "playerDamage": {
+      "shots": [
+        {
+          "cue": "hit",
+          "name": "Close-up from the attacker",
+          "hold": 350,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "from": "source",
+            "angle": 22.1,
+            "dist": 7.25,
+            "h": 3.34,
+            "fov": 33
+          },
+          "text": {
+            "caption": {
+              "title": "{player} is hit",
+              "sub": "{attacker} · {damage} damage"
+            }
+          }
+        }
+      ]
+    },
+    "playerMove": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Tracking shot",
+          "hold": 350,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "angle": -57.3,
+            "dist": 8.99,
+            "h": 3.22,
+            "fov": 36
+          },
+          "text": {
+            "caption": {
+              "title": "{player} moves",
+              "sub": "{stepsText}"
+            }
+          }
+        },
+        {
+          "cue": "end",
+          "name": "Arrives",
+          "hold": 450
+        }
+      ]
+    },
+    "playerSpell": {
+      "shots": [
+        {
+          "cue": "cast",
+          "name": "Orbiting close-up",
+          "if": [
+            "!awaken"
+          ],
+          "hold": 600,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 8.12,
+            "h": 2.99,
+            "fov": 32
+          },
+          "move": {
+            "orbit": 20
+          },
+          "text": {
+            "caption": {
+              "title": "{player} casts {card}",
+              "sub": "{cardText}"
+            }
+          }
+        },
+        {
+          "cue": "cast",
+          "name": "Orbiting close-up (Awaken)",
+          "if": [
+            "awaken"
+          ],
+          "hold": 600,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 8.12,
+            "h": 2.99,
+            "fov": 32
+          },
+          "move": {
+            "orbit": 20
+          },
+          "text": {
+            "caption": {
+              "title": "{player} uses their Awaken spell",
+              "sub": "{cardText}"
+            }
+          }
+        }
+      ]
+    },
+    "equip": {
+      "shots": [
+        {
+          "cue": "equip",
+          "name": "Orbiting close-up",
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "angle": -28.6,
+            "dist": 7.83,
+            "h": 3.22,
+            "fov": 32
+          },
+          "move": {
+            "orbit": -14.3
+          },
+          "text": {
+            "caption": {
+              "title": "{player} equips {card}",
+              "sub": "{cardText}"
+            }
+          }
+        }
+      ]
+    },
+    "knockedOut": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Close-up",
+          "hold": 450,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 6.09,
+            "h": 3.45,
+            "fov": 30
+          }
+        },
+        {
+          "cue": "hit",
+          "name": "Shake",
+          "move": {
+            "shake": {
+              "strength": 0.18,
+              "ms": 500
+            }
+          }
+        },
+        {
+          "cue": "down",
+          "name": "Caption",
+          "hold": 1200,
+          "text": {
+            "caption": {
+              "title": "{player} is knocked out",
+              "sub": "Hand, Willpower cards and equipment go to the Discard. Comes back on a d20 roll of 1–{reviveMax} at the start of a turn."
+            }
+          }
+        },
+        {
+          "cue": "end",
+          "name": "Hold",
+          "hold": 1200
+        }
+      ]
+    },
+    "outForGood": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Close-up",
+          "hold": 450,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 6.09,
+            "h": 3.45,
+            "fov": 30
+          }
+        },
+        {
+          "cue": "hit",
+          "name": "Shake",
+          "move": {
+            "shake": {
+              "strength": 0.18,
+              "ms": 500
+            }
+          }
+        },
+        {
+          "cue": "down",
+          "name": "Caption",
+          "hold": 1200,
+          "text": {
+            "caption": {
+              "title": "{player} is out for good",
+              "sub": "Knocked out a second time: no more revival rolls this match."
+            }
+          }
+        },
+        {
+          "cue": "end",
+          "name": "Hold",
+          "hold": 1200
+        }
+      ]
+    },
+    "revivalRoll": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Close-up",
+          "hold": 700,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "angle": -28.6,
+            "dist": 6.67,
+            "h": 3.8,
+            "fov": 32
+          },
+          "text": {
+            "caption": {
+              "title": "{player}: revival roll",
+              "sub": "Roll 1–{need} on the d20 to come back"
+            }
+          }
+        },
+        {
+          "cue": "result",
+          "name": "Success",
+          "if": [
+            "success"
+          ],
+          "hold": 1100,
+          "text": {
+            "caption": {
+              "title": "{roll}: {player} is back!",
+              "sub": "Needed 1–{need}"
+            }
+          }
+        },
+        {
+          "cue": "result",
+          "name": "Miss",
+          "if": [
+            "!success"
+          ],
+          "hold": 1100,
+          "text": {
+            "caption": {
+              "title": "{roll}: still knocked out",
+              "sub": "Needed 1–{need}"
+            }
+          }
+        },
+        {
+          "cue": "back",
+          "name": "Hold",
+          "hold": 1300
+        }
+      ]
+    },
+    "cursed": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Close-up",
+          "hold": 900,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 6.38,
+            "h": 3.45,
+            "fov": 32
+          },
+          "text": {
+            "caption": {
+              "title": "{player} is Cursed",
+              "sub": "No Miasma left in the pile: −1 life at the start of every turn until Miasma goes back to it."
+            }
+          }
+        },
+        {
+          "cue": "end",
+          "name": "Hold",
+          "hold": 1300
+        }
+      ]
+    },
+    "bossTurn": {
+      "shots": [
+        {
+          "cue": "stunned",
+          "name": "Stunned",
+          "hold": 2000,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 12,
+            "h": 5.06,
+            "fov": 32
+          },
+          "move": {
+            "orbit": 5.7
+          },
+          "text": {
+            "caption": {
+              "title": "{boss} is stunned",
+              "sub": "She loses this turn: no AI card is revealed."
+            }
+          }
+        },
+        {
+          "cue": "reveal",
+          "name": "Boss, slowly circled",
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 12.6,
+            "h": 5.28,
+            "fov": 32
+          },
+          "move": {
+            "orbit": 8
+          },
+          "text": {
+            "caption": {
+              "title": "{boss} reveals her AI card",
+              "sub": ""
+            }
+          }
+        },
+        {
+          "cue": "revealed",
+          "name": "Clear caption",
+          "text": {
+            "caption": {
+              "mode": "clear"
+            }
+          }
+        },
+        {
+          "cue": "target",
+          "name": "Over her shoulder",
+          "camera": {
+            "type": "over",
+            "subject": "actor",
+            "subject2": "target",
+            "fov": 42
+          },
+          "text": {
+            "caption": {
+              "title": "{boss} targets {target}",
+              "sub": "The {kind} player",
+              "ms": 1800
+            }
+          }
+        },
+        {
+          "cue": "move",
+          "name": "Wide on the boss",
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "angle": -51.6,
+            "dist": 14.4,
+            "h": 5.5,
+            "fov": 40
+          },
+          "text": {
+            "caption": {
+              "title": "{boss} moves",
+              "sub": "{stepsText} {direction}",
+              "ms": 2200
+            }
+          }
+        },
+        {
+          "cue": "charge",
+          "name": "Low, circling",
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 11.4,
+            "h": 2.86,
+            "aim": 0.815,
+            "fov": 30
+          },
+          "move": {
+            "orbit": 17.2
+          },
+          "text": {
+            "caption": {
+              "title": "{boss} attacks",
+              "sub": "{damageText} damage · {sides} · range {range}"
+            }
+          }
+        },
+        {
+          "cue": "blast",
+          "name": "Wide for the rays",
+          "camera": {
+            "type": "wide",
+            "far": 0.95,
+            "high": 1.05,
+            "fov": 42
+          },
+          "move": {
+            "orbit": 2.3
+          }
+        },
+        {
+          "cue": "land",
+          "name": "Lands",
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "angle": -28.6,
+            "dist": 13.2,
+            "h": 5.72,
+            "fov": 34
+          },
+          "text": {
+            "caption": {
+              "mode": "clear"
+            }
+          }
+        },
+        {
+          "cue": "spell",
+          "name": "Spell close-up",
+          "hold": 1100,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 10.8,
+            "h": 5.72,
+            "fov": 34
+          },
+          "move": {
+            "orbit": -10.3
+          },
+          "text": {
+            "caption": {
+              "title": "{boss} casts a spell",
+              "sub": "{spellText}"
+            }
+          }
+        },
+        {
+          "cue": "spellFocus",
+          "name": "On the pawn hit",
+          "if": [
+            "hitsPawn"
+          ],
+          "camera": {
+            "type": "two",
+            "subject": "actor",
+            "subject2": "target",
+            "fov": 40
+          }
+        },
+        {
+          "cue": "spellFocus",
+          "name": "Wide on the crystals",
+          "if": [
+            "!hitsPawn",
+            "crystals"
+          ],
+          "camera": {
+            "type": "wide",
+            "fov": 42
+          },
+          "move": {
+            "orbit": 2.3
+          }
+        }
+      ]
+    },
+    "victory": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "The boss falls",
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "dist": 13.2,
+            "h": 4.95,
+            "fov": 32
+          },
+          "move": {
+            "orbit": 6.9,
+            "shake": {
+              "strength": 0.3,
+              "ms": 900
+            }
+          },
+          "text": {
+            "caption": {
+              "mode": "clear"
+            }
+          }
+        },
+        {
+          "cue": "fallen",
+          "name": "Wide",
+          "hold": 1400,
+          "camera": {
+            "type": "wide"
+          },
+          "move": {
+            "in": "glide",
+            "orbit": 3.4
+          }
+        }
+      ]
+    },
+    "gameOver": {
+      "shots": [
+        {
+          "cue": "start",
+          "name": "Low on the boss",
+          "hold": 1600,
+          "camera": {
+            "type": "close",
+            "subject": "actor",
+            "angle": -28.6,
+            "dist": 10.8,
+            "h": 3.08,
+            "aim": 0.889,
+            "fov": 30
+          },
+          "move": {
+            "orbit": -4.6,
+            "shake": {
+              "strength": 0.2,
+              "ms": 1200
+            }
+          },
+          "text": {
+            "caption": {
+              "mode": "clear"
+            }
+          }
+        },
+        {
+          "cue": "wide",
+          "name": "Wide, high",
+          "hold": 1400,
+          "camera": {
+            "type": "wide",
+            "high": 1.3
+          },
+          "move": {
+            "in": "glide",
+            "orbit": -2.9
+          }
+        }
+      ]
+    }
+  }
+}
