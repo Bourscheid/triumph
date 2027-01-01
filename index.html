@@ -2511,11 +2511,9 @@ const Match = {
     this.phase = 'players';
     // the resolution begins: a short moment over the whole board with the order of play (TASKS.md P3)
     await Cine.run('resolution', async () => {
-      Cine.wide({ orbit: 0.08, high: 0.8 });
       const acts = order.filter(p => !p.resting).map(p => p.deckName);
-      Cine.title(`Turn ${this.turn}`, 'Resolution', [...acts, BOSS.name].join('  →  '));
       Sound.whoosh(0.45, 0.2);
-      await wait(2000);
+      await Cine.cue('resolution', 'start', { vars: { order: [...acts, BOSS.name].join('  →  ') } });
       Cine.title();
     });
     if (!alive()) return;
@@ -2569,12 +2567,10 @@ const Match = {
     this.players.forEach(p => { if (p.awake) this.setAction(p.awake, p.resting ? null : awakenDefault(p.awake)); });
     // the turn changes: a moment with the new turn number, who plays and what everyone draws (TASKS.md P3)
     await Cine.run('turnChange', async () => {
-      Cine.wide({ orbit: -0.1, high: 1.05, far: 1.05 });
       const sit = this.players.filter(p => p.resting).map(p => p.deckName);
-      Cine.title(`Turn ${this.turn}`, nx.stunned ? 'The boss is stunned' : 'A new turn',
-        `Playing: ${[...play].map(p => p.deckName).join(', ') || 'nobody'}` + (sit.length ? `  ·  Sitting out: ${sit.join(', ')}` : '') + `  ·  Everyone draws ${nx.draw}`);
       Sound.whoosh(0.55, 0.22);
-      await wait(2300);
+      await Cine.cue('turnChange', 'start', { flags: { stunned: !!nx.stunned }, vars: { playing: [...play].map(p => p.deckName).join(', ') || 'nobody',
+        sittingOut: sit.join(', '), sittingOutText: sit.length ? `  ·  Sitting out: ${sit.join(', ')}` : '', draw: nx.draw } });
       Cine.title();
     });
     if (!alive()) return;
@@ -2599,16 +2595,15 @@ const Match = {
     p.kos = (p.kos || 0) + 1;
     const out = p.kos >= 2;
     Object.assign(p, { dead: true, out, life: 0, reviveMax: REVIVE_MAX, taunt: false, untargetable: false, nextStun: false, ready: true });
-    await Cine.run(out ? 'outForGood' : 'knockedOut', async () => {
-      Cine.close(p.pawn, { side: 1, dist: 4.2, h: 3.0, fov: 30 });
-      await wait(450);
-      Sound.crack(); Sound.thud(1); CamShake.hit(0.18, 500);
+    const mo = out ? 'outForGood' : 'knockedOut', C = { subjects: { actor: p.pawn }, vars: { player: p.deckName, reviveMax: REVIVE_MAX } };
+    await Cine.run(mo, async () => {
+      await Cine.cue(mo, 'start', C);
+      Sound.crack(); Sound.thud(1);
+      await Cine.cue(mo, 'hit', C);
       await Pawns.topple(p.pawn);
       this.deadLook(p, true);
       Fx.float(Pawns.top(p.pawn), out ? `${p.deckName} is out for good` : `${p.deckName} is knocked out`, 'hurt big', 2000);
-      Cine.caption(out ? `${p.deckName} is out for good` : `${p.deckName} is knocked out`,
-        out ? 'Knocked out a second time: no more revival rolls this match.' : `Hand, Willpower cards and equipment go to the Discard. Comes back on a d20 roll of 1–${REVIVE_MAX} at the start of a turn.`);
-      await wait(1200);
+      await Cine.cue(mo, 'down', C);
       let k = 0;
       p.hand.splice(0).forEach(c => {
         this.setAction(c, null);
@@ -2624,7 +2619,7 @@ const Match = {
       setStatus(out ? `${p.deckName} is knocked out for the second time and is out for good: hand, Willpower cards and equipment go to the Discard`
         : `${p.deckName} is knocked out: hand, Willpower cards and equipment go to the Discard and the deck is shuffled. They come back on a d20 roll of 1–${REVIVE_MAX} at the start of a turn`);
       invalidate();
-      await wait(1200);
+      await Cine.cue(mo, 'end', C);
     });
     await this.checkEnd();
   },
@@ -2665,14 +2660,12 @@ const Match = {
       const need = p.reviveMax, roll = 1 + (gameRand() * 20 | 0), ok = roll <= need;
       let again = false;
       await Cine.run('revivalRoll', async () => {
-        Cine.close(p.pawn, { side: -1, dist: 4.6, h: 3.3, fov: 32 });
-        Cine.caption(`${p.deckName}: revival roll`, `Roll 1–${need} on the d20 to come back`);
-        await wait(700); if (!alive()) return;
+        const C = { subjects: { actor: p.pawn }, vars: { player: p.deckName, need, roll }, flags: { success: ok } };
+        await Cine.cue('revivalRoll', 'start', C); if (!alive()) return;
         await DieRoll.roll(p.pawn, roll); if (!alive()) return;
         Fx.float(Pawns.top(p.pawn), `d20: ${roll}`, ok ? 'purify big' : 'miss', 1700);
-        Cine.caption(ok ? `${roll}: ${p.deckName} is back!` : `${roll}: still knocked out`, `Needed 1–${need}`);
-        await wait(1100); if (!alive()) return;
-        if (ok) { this.revive(p); await wait(1300); return; }
+        await Cine.cue('revivalRoll', 'result', C); if (!alive()) return;
+        if (ok) { this.revive(p); await Cine.cue('revivalRoll', 'back', C); return; }
         if (p.crystals.length >= REVIVE_COST) {
           const c = await Ask.run(p, `Revival roll ${roll}: missed (needs 1–${need})`,
             `Spend ${REVIVE_COST} crystals to roll again with the range still 1–${need}?` + (need > 1 ? ` If not, the range drops to 1–${need - 1}.` : ''),
@@ -2693,16 +2686,15 @@ const Match = {
   cursed(p) { return !p.dead && p.miasma.length === 0; },
   async curseTick(p, alive) {
     await Cine.run('cursed', async () => {
-      Cine.close(p.pawn, { side: 1, dist: 4.4, h: 3.0, fov: 32 });
-      Cine.caption(`${p.deckName} is Cursed`, 'No Miasma left in the pile: −1 life at the start of every turn until Miasma goes back to it.');
-      await wait(900); if (!alive()) return;
+      const C = { subjects: { actor: p.pawn }, vars: { player: p.deckName } };
+      await Cine.cue('cursed', 'start', C); if (!alive()) return;
       p.life = Math.max(0, p.life - 1);
       Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#b04dff', 900);
       Fx.float(Pawns.top(p.pawn), 'Cursed −1', 'hurt big', 1700);
       Pawns.shake(p.pawn, Pawns.top(p.pawn).add(new THREE.Vector3(0.3, 0, 0.3)));
       Sound.thud(0.9);
       setStatus(`${p.deckName} is Cursed (no Miasma left in the pile) and loses 1 life · life ${p.life}`);
-      await wait(1300);
+      await Cine.cue('cursed', 'end', C);
     });
     if (alive() && p.life <= 0 && !p.dead) await this.die(p);
   },
@@ -2735,22 +2727,19 @@ const Match = {
     this.acting = { boss: true, step: '' }; this.bossFocus = null;
     if (BOSS.stunned) {                               // stunned: the current AI card stays, nothing is revealed
       BOSS.stunned = false;
-      Cine.close(Boss, { side: 1, dist: 10, h: 4.6, fov: 32, orbit: 0.1 });
-      Cine.caption(`${BOSS.name} is stunned`, 'She loses this turn: no AI card is revealed.');
       Fx.float(Boss.top(), 'Stunned · loses its turn', 'miss', 1800); Sound.clank();
       Fx.banner(`${BOSS.name} is stunned`, 'No AI card is revealed. Next turn 2 random players play and nobody draws.', null, 2600);
       setStatus(`${BOSS.name} is stunned and does nothing this turn`);
-      await wait(2000);
+      await Cine.cue('bossTurn', 'stunned', { bossActor: true });
       return { players: 2, draw: 0, stunned: true };
     }
     const card = await BossCard.revealNext(); if (!alive()) return null;
     if (!card) return { players: this.players.length, draw: 0 };
     const d = card.data;
     const tell = () => Fx.banner(`${BOSS.name} · AI card ${d.id}`, d.actions.map((a, i) => `${i + 1}. ${TriumphBossAI.actionText(a)}`).join('   '), `Next turn: ${d.players} player${d.players === 1 ? '' : 's'} act and everyone draws ${d.draw}`, 3200);
-    Cine.close(Boss, { side: 1, dist: 10.5, h: 4.8, fov: 32, orbit: 0.14 });     // the AI card reveal: the boss, slowly circled
-    Cine.caption(`${BOSS.name} reveals her AI card`, '');
+    await Cine.cue('bossTurn', 'reveal', { bossActor: true, vars: { card: d.id } });     // the AI card reveal
     await BossTurnCard.show(d, tell); if (!alive()) return null;
-    Cine.caption('', '');
+    await Cine.cue('bossTurn', 'revealed', { bossActor: true, vars: { card: d.id } });
     const st = { target: null, hits: [] };
     for (const [i, a] of d.actions.entries()) {
       if (!alive()) return null;
@@ -2795,7 +2784,7 @@ const Match = {
     const best = (kind === 'farthest' ? Math.max : Math.min)(...list.map(dist));
     const pick = shuffle(list.filter(pw => dist(pw) === best)).sort((a, b) => a.player.life - b.player.life)[0];   // ties: lowest life, then random
     this.bossFocus = pick;                            // the lock-on reticle (BossPlan) moves onto the real target
-    if (Cine.active) { Cine.over(Boss, pick, { fov: 42 }); Cine.caption(`${BOSS.name} targets ${pick.player.deckName}`, `The ${kind} player`, 1800); }
+    await Cine.cue('bossTurn', 'target', { bossActor: true, subjects: { target: pick }, vars: { target: pick.player.deckName, kind } });
     Fx.ring(Pawns.top(pick).setY(THICK + 0.05), '#ff6b7a', 900);
     Fx.float(Pawns.top(pick), `Target · the ${kind}`, 'hurt', 1500);
     Sound.tick(0.6, 0.1);
@@ -2810,7 +2799,8 @@ const Match = {
     const steps = +d.movement || 0, dir = d.moveDir;
     if (!dir || steps <= 0) { Fx.float(Boss.top(), 'No movement', 'miss', 1200); await wait(700); return; }
     st.target ??= await this.bossTarget('closest');
-    if (Cine.active) { Cine.close(Boss, { side: -1, dist: 12, h: 5, fov: 40, angle: 0.9 }); Cine.caption(`${BOSS.name} moves`, `${steps} hex${steps === 1 ? '' : 'es'} ${TriumphBossAI.SIDE_NAMES[dir].toLowerCase()}`, 2200); }
+    await Cine.cue('bossTurn', 'move', { bossActor: true, subjects: { target: st.target }, vars: { steps, stepsText: `${steps} hex${steps === 1 ? '' : 'es'}`, direction: TriumphBossAI.SIDE_NAMES[dir].toLowerCase(),
+      target: st.target ? st.target.player.deckName : '' } });
     let moved = 0;
     for (let k = 0; k < steps; k++) {
       let next = null;
@@ -2832,10 +2822,11 @@ const Match = {
     const area = Boss.attackHexes(d.sides, +d.range || 1), ep = this.epoch;
     Boss.showAttack(area, true);
     Fx.float(Boss.top(), d.attack === 'X' ? `Attack X = ${dmg}` : `Attack ${dmg}`, 'dmg big', 1500);
-    Cine.close(Boss, { side: 1, dist: 9.5, h: 2.6, lookH: 2.2 * MINI_R, fov: 30, orbit: 0.3 });   // low, close, circling while she charges
-    Cine.caption(`${BOSS.name} attacks`, `${d.attack === 'X' ? `X = ${dmg}` : dmg} damage · ${TriumphBossAI.sidesLabel(d.sides).toLowerCase()} · range ${+d.range || 1}`);
+    const AC = { bossActor: true, subjects: { target: st.target }, vars: { damage: dmg, damageText: d.attack === 'X' ? `X = ${dmg}` : dmg, sides: TriumphBossAI.sidesLabel(d.sides).toLowerCase(), range: +d.range || 1,
+      target: st.target ? st.target.player.deckName : '' } };
+    await Cine.cue('bossTurn', 'charge', AC);
     await BossFX.charge(); if (ep !== this.epoch) return [];        // rises, spins, charges the orb; night falls
-    Cine.wide({ orbit: 0.04, far: 0.95, high: 1.05, fov: 42 });       // cut wide for the rays
+    await Cine.cue('bossTurn', 'blast', AC);
     const fade = await BossFX.blast(d.sides, +d.range || 1); if (ep !== this.epoch) return [];   // the rays land
     await wait(450);
     const keys = new Set(area.map(h => Grid.key(...h)));
@@ -2847,19 +2838,19 @@ const Match = {
     else for (const p of hits) await this.attackPlayer(p, dmg, BOSS.name);
     await fade; if (ep !== this.epoch) return [];
     Boss.showAttack(null);
-    Cine.close(Boss, { side: -1, dist: 11, h: 5.2, fov: 34 }); Cine.caption('', '');
+    await Cine.cue('bossTurn', 'land', AC);
     await BossFX.land();                                // back onto the board, the light comes back
     return hits;
   },
   async bossEffect(d, a, st) {
     Fx.banner(`${BOSS.name}`, a.text || '', null, 2400);
     if (Cine.active) {                                // the boss's spell
-      Cine.close(Boss, { side: 1, dist: 9, h: 5.2, fov: 34, orbit: -0.18 });
-      Cine.caption(`${BOSS.name} casts a spell`, a.text || '');
+      const hitsPawn = !!st.hits.length && (a.logic || []).some(l => l === 'push1' || l === 'crystalAdjacentHit' || l === 'loseTurn');
+      const SC = { bossActor: true, subjects: { target: st.hits[0] ? st.hits[0].pawn : null }, vars: { spellText: a.text || '', target: st.hits[0] ? st.hits[0].deckName : '' },
+        flags: { hitsPawn, crystals: (a.logic || []).includes('crystalAttacked') } };
       Fx.ring(Boss.top().setY(THICK + 0.05), '#c58cff', 1100); Sound.whoosh(0.6, 0.18);
-      await wait(1100);
-      if (st.hits.length && (a.logic || []).some(l => l === 'push1' || l === 'crystalAdjacentHit' || l === 'loseTurn')) Cine.two(Boss, st.hits[0].pawn, { fov: 40 });
-      else if ((a.logic || []).includes('crystalAttacked')) Cine.wide({ orbit: 0.04, fov: 42 });
+      await Cine.cue('bossTurn', 'spell', SC);
+      await Cine.cue('bossTurn', 'spellFocus', SC);
     }
     const logic = a.logic || [], free = (q, r) => Board.occ.has(Grid.key(q, r)) && !Pawns.taken(q, r) && !Crystals.has(q, r);
     for (const L of logic) {
@@ -2950,16 +2941,16 @@ const Match = {
   },
   async strike(p, cards, t, dmg, reach, ep) {
     const pw = p.pawn, name = p.deckName, tgt = t.boss ? Boss : t.player ? t.player.pawn : W(Grid.hexCenter(t.q, t.r).setY(THICK));
-    Cine.over(pw, tgt, { fov: 40 }); Cine.caption(`${name} attacks`, `Attack ${dmg} on ${t.name}`);
+    const hit = !t.out, straight = inLine(pw.q, pw.r, t.q, t.r);
+    const AC = { subjects: { actor: pw, target: tgt }, vars: { player: name, target: t.name, object: !t.boss && !t.player ? t.name : '', damage: dmg, reach, distance: t.dist },
+      flags: { hit, targetBoss: !!t.boss, targetPlayer: !!t.player, targetObject: !t.boss && !t.player } };
     Pawns.faceHex(pw, t.q, t.r);
     Fx.float(Pawns.top(pw), `Attack ${dmg}`, 'dmg');
-    await wait(900); if (ep !== this.epoch) return;
-    const hit = !t.out, straight = inLine(pw.q, pw.r, t.q, t.r);
+    await Cine.cue('playerAttack', 'aim', AC); if (ep !== this.epoch) return;
     if (!hit) AttackLines.show(pw, reach);            // the hexes this attack does cover
     const to = Grid.hexCenter(t.q, t.r), from = Grid.hexCenter(pw.q, pw.r);
     await Pawns.lunge(pw, to.sub(from).setY(0).normalize(), hit ? 0.55 : 0.4);      // forward → impact
-    if (hit) { Cine.close(tgt, { from: pw, side: 0.6, angle: 0.45, fov: 34 }); CamShake.hit(0.14, 380); }   // cut to the target on the blow
-    else Cine.two(pw, tgt, { fov: 42 });
+    await Cine.cue('playerAttack', 'impact', AC);      // cut to the target on the blow (or both, on a miss)
     if (!hit) {
       Fx.float(Pawns.top(pw), straight || t.dist > reach ? `Out of range · ${t.dist} away, reach ${reach}` : 'Not in a straight line', 'miss', 2400);
       Sound.whoosh(0.35, 0.16);
@@ -3082,11 +3073,9 @@ const Match = {
   },
   async cast(p, c, L) {
     {
-      Cine.close(p.pawn, { side: 1, dist: 5.6, h: 2.6, fov: 32, orbit: 0.35 });
-      Cine.caption(c.zone === 'awake' ? `${p.deckName} uses their Awaken spell` : `${p.deckName} casts ${c.data.name}`, c.data.description || '');
       Fx.ring(Pawns.top(p.pawn).setY(THICK + 0.05), '#c58cff', 1100);
       Pawns.chant(p.pawn);
-      await wait(600);
+      await Cine.cue('playerSpell', 'cast', { subjects: { actor: p.pawn }, vars: { player: p.deckName, card: c.data.name, cardText: c.data.description || '' }, flags: { awaken: c.zone === 'awake' } });
       Fx.banner(`✦ ${c.data.name}`, c.data.description || '(no spell text)', L.spell.length ? null : 'This card has no spell effect', 2400);
       Fx.float(Pawns.top(p.pawn), `✦ ${c.data.name}`);
       Sound.whoosh(0.6, 0.18);
@@ -3103,7 +3092,7 @@ const Match = {
   // Artifact played as a Spell: it leaves the Willpower board and lies face up in the player area, active every turn
   // (until unequipped / broken / removed / discarded — those rules don't exist yet)
   async equip(p, c) {
-    if (Cine.active) { Cine.close(p.pawn, { side: -1, dist: 5.4, h: 2.8, fov: 32, orbit: -0.25 }); Cine.caption(`${p.deckName} equips ${c.data.name}`, c.data.description || ''); }
+    await Cine.cue('equip', 'equip', { subjects: { actor: p.pawn }, vars: { player: p.deckName, card: c.data.name, cardText: c.data.description || '' } });
     p.slots[c.slot] = null; c.slot = null; c.locked = false; this.setAction(c, null);
     c.ensureFace(); p.artifacts.push(c); this.fly(c, 'artifact', 0, { dur: 900, arc: 2, spin: 0 });
     this.arrange(p);
@@ -3163,9 +3152,7 @@ const Match = {
     return Cine.run('playerDamage', () => this.takeHit(p, dmg, from, by));
   },
   async takeHit(p, dmg, from, by) {
-    Cine.close(p.pawn, { from: by ? by.pawn : Boss, side: 0.7, angle: 0.55, dist: 5, h: 2.9, fov: 33 });
-    Cine.caption(`${p.deckName} is hit`, `${from} · ${dmg} damage`);
-    await wait(350);
+    await Cine.cue('playerDamage', 'hit', { subjects: { actor: p.pawn, source: by ? by.pawn : Boss }, vars: { player: p.deckName, attacker: from, damage: dmg }, flags: { byBoss: !by } });
     const pw = p.pawn, def = p.slots.filter(c => c && c.action === 'defense');
     const base = this.sum(def, 'defense') + this.extraDefense(p);   // + artifacts / bonuses
     const flex = this.flexDefense(p, base, dmg), dv = Math.max(0, base + flex.total);
@@ -6319,6 +6306,147 @@ const BossFX = (() => {
   };
 })();
 /* ================================================================== */
+/*  Cinematic moments as data (TASKS.md: moment editor). The game      */
+/*  calls Cine.cue(moment, cue, ctx) at fixed points of each action;   */
+/*  the shots attached to that cue play in order. A shot = when it    */
+/*  plays (cue + conditions + hold), the camera, its movement and the  */
+/*  text on screen. moments.json (next to index.html, written by the   */
+/*  Moments tool) overrides these defaults moment by moment.           */
+/* ================================================================== */
+// What each moment offers the shots: its cue points, subjects, text variables and conditions
+const MOMENT_INFO = {
+  resolution:  { label: 'Resolution begins', cues: { start: 'Everyone is ready' }, subjects: {}, vars: ['order'], flags: [] },
+  turnChange:  { label: 'Turn change', cues: { start: 'New turn' }, subjects: {}, vars: ['playing', 'sittingOut', 'sittingOutText', 'draw'], flags: ['stunned'] },
+  playerAttack: { label: 'Player attacks', cues: { aim: 'Takes aim', impact: 'The blow lands (or misses)' }, subjects: { actor: 'Attacker', target: 'Target' },
+    vars: ['player', 'target', 'object', 'damage', 'reach', 'distance'], flags: ['hit', 'targetBoss', 'targetPlayer', 'targetObject'] },
+  playerDamage: { label: 'Player takes damage', cues: { hit: 'Is hit' }, subjects: { actor: 'Player hit', source: 'Attacker' }, vars: ['player', 'attacker', 'damage'], flags: ['byBoss'] },
+  playerMove:  { label: 'Player moves', cues: { start: 'Starts walking', step: 'Each step', end: 'Arrives' }, subjects: { actor: 'Walker' }, vars: ['player', 'steps', 'stepsText', 'step'], flags: [] },
+  playerSpell: { label: 'Player casts a spell', cues: { cast: 'Casts' }, subjects: { actor: 'Caster' }, vars: ['player', 'card', 'cardText'], flags: ['awaken'] },
+  equip:       { label: 'Player equips an artifact', cues: { equip: 'Equips' }, subjects: { actor: 'Player' }, vars: ['player', 'card', 'cardText'], flags: [] },
+  knockedOut:  { label: 'Player knocked out', cues: { start: 'Before the blow', hit: 'The blow', down: 'Lying down', end: 'Cards gone' }, subjects: { actor: 'Player' }, vars: ['player', 'reviveMax'], flags: [] },
+  outForGood:  { label: 'Player out for good', cues: { start: 'Before the blow', hit: 'The blow', down: 'Lying down', end: 'Leaves the board' }, subjects: { actor: 'Player' }, vars: ['player'], flags: [] },
+  revivalRoll: { label: 'Revival roll', cues: { start: 'Before the roll', result: 'The d20 lands', back: 'Back in the game' }, subjects: { actor: 'Player' }, vars: ['player', 'need', 'roll'], flags: ['success'] },
+  cursed:      { label: 'Cursed', cues: { start: 'Curse strikes', end: 'Life lost' }, subjects: { actor: 'Player' }, vars: ['player'], flags: [] },
+  bossTurn:    { label: 'Boss turn', cues: { stunned: 'Stunned (skips the turn)', reveal: 'AI card revealed', revealed: 'AI card read', target: 'Picks a target', move: 'Moves', charge: 'Charges an attack', blast: 'The rays land', land: 'Lands', spell: 'Casts a spell', spellFocus: 'Spell lands' },
+    subjects: { actor: 'Boss', target: 'Target' }, vars: ['card', 'target', 'kind', 'steps', 'stepsText', 'direction', 'damage', 'damageText', 'sides', 'range', 'spellText'], flags: ['hitsPawn', 'crystals'] },
+  victory:     { label: 'Victory', cues: { start: 'The boss falls', fallen: 'Fallen' }, subjects: { actor: 'Boss' }, vars: [], flags: [] },
+  gameOver:    { label: 'Game over', cues: { start: 'The boss stands', wide: 'The board' }, subjects: { actor: 'Boss' }, vars: ['down'], flags: [] },
+};
+// variables every moment has
+const MOMENT_VARS = ['boss', 'turn'];
+// The moments as the game shipped them (the hardcoded shots, 2026-12-31), in the data form. Units: distances and heights in
+// board units, angles in degrees, orbit in degrees per second, hold in ms. Leave a value out (or null) for the automatic one.
+const DEFAULT_MOMENTS = {
+  resolution: [
+    { cue: 'start', name: 'Wide, order of play', hold: 2000, camera: { type: 'wide', high: 0.8 }, move: { orbit: 4.6 },
+      text: { title: { big: 'Turn {turn}', kicker: 'Resolution', sub: '{order}' } } },
+  ],
+  turnChange: [
+    { cue: 'start', name: 'New turn', if: ['!stunned'], hold: 2300, camera: { type: 'wide', high: 1.05, far: 1.05 }, move: { orbit: -5.7 },
+      text: { title: { big: 'Turn {turn}', kicker: 'A new turn', sub: 'Playing: {playing}{sittingOutText}  ·  Everyone draws {draw}' } } },
+    { cue: 'start', name: 'New turn (boss stunned)', if: ['stunned'], hold: 2300, camera: { type: 'wide', high: 1.05, far: 1.05 }, move: { orbit: -5.7 },
+      text: { title: { big: 'Turn {turn}', kicker: 'The boss is stunned', sub: 'Playing: {playing}{sittingOutText}  ·  Everyone draws {draw}' } } },
+  ],
+  playerAttack: [
+    { cue: 'aim', name: 'Over the shoulder', hold: 900, camera: { type: 'over', subject: 'actor', subject2: 'target', fov: 40 },
+      text: { caption: { title: '{player} attacks', sub: 'Attack {damage} on {target}' } } },
+    { cue: 'impact', name: 'Cut to the target', if: ['hit'], camera: { type: 'close', subject: 'target', from: 'actor', angle: 15.5, fov: 34 }, move: { shake: { strength: 0.14, ms: 380 } } },
+    { cue: 'impact', name: 'Two-shot on a miss', if: ['!hit'], camera: { type: 'two', subject: 'actor', subject2: 'target', fov: 42 } },
+  ],
+  playerDamage: [
+    { cue: 'hit', name: 'Close-up from the attacker', hold: 350, camera: { type: 'close', subject: 'actor', from: 'source', angle: 22.1, dist: 7.25, h: 3.34, fov: 33 },
+      text: { caption: { title: '{player} is hit', sub: '{attacker} · {damage} damage' } } },
+  ],
+  playerMove: [
+    { cue: 'start', name: 'Tracking shot', hold: 350, camera: { type: 'close', subject: 'actor', angle: -57.3, dist: 8.99, h: 3.22, fov: 36 },
+      text: { caption: { title: '{player} moves', sub: '{stepsText}' } } },
+    { cue: 'end', name: 'Arrives', hold: 450 },
+  ],
+  playerSpell: [
+    { cue: 'cast', name: 'Orbiting close-up', if: ['!awaken'], hold: 600, camera: { type: 'close', subject: 'actor', dist: 8.12, h: 2.99, fov: 32 }, move: { orbit: 20 },
+      text: { caption: { title: '{player} casts {card}', sub: '{cardText}' } } },
+    { cue: 'cast', name: 'Orbiting close-up (Awaken)', if: ['awaken'], hold: 600, camera: { type: 'close', subject: 'actor', dist: 8.12, h: 2.99, fov: 32 }, move: { orbit: 20 },
+      text: { caption: { title: '{player} uses their Awaken spell', sub: '{cardText}' } } },
+  ],
+  equip: [
+    { cue: 'equip', name: 'Orbiting close-up', camera: { type: 'close', subject: 'actor', angle: -28.6, dist: 7.83, h: 3.22, fov: 32 }, move: { orbit: -14.3 },
+      text: { caption: { title: '{player} equips {card}', sub: '{cardText}' } } },
+  ],
+  knockedOut: [
+    { cue: 'start', name: 'Close-up', hold: 450, camera: { type: 'close', subject: 'actor', dist: 6.09, h: 3.45, fov: 30 } },
+    { cue: 'hit', name: 'Shake', move: { shake: { strength: 0.18, ms: 500 } } },
+    { cue: 'down', name: 'Caption', hold: 1200, text: { caption: { title: '{player} is knocked out', sub: 'Hand, Willpower cards and equipment go to the Discard. Comes back on a d20 roll of 1–{reviveMax} at the start of a turn.' } } },
+    { cue: 'end', name: 'Hold', hold: 1200 },
+  ],
+  outForGood: [
+    { cue: 'start', name: 'Close-up', hold: 450, camera: { type: 'close', subject: 'actor', dist: 6.09, h: 3.45, fov: 30 } },
+    { cue: 'hit', name: 'Shake', move: { shake: { strength: 0.18, ms: 500 } } },
+    { cue: 'down', name: 'Caption', hold: 1200, text: { caption: { title: '{player} is out for good', sub: 'Knocked out a second time: no more revival rolls this match.' } } },
+    { cue: 'end', name: 'Hold', hold: 1200 },
+  ],
+  revivalRoll: [
+    { cue: 'start', name: 'Close-up', hold: 700, camera: { type: 'close', subject: 'actor', angle: -28.6, dist: 6.67, h: 3.8, fov: 32 },
+      text: { caption: { title: '{player}: revival roll', sub: 'Roll 1–{need} on the d20 to come back' } } },
+    { cue: 'result', name: 'Success', if: ['success'], hold: 1100, text: { caption: { title: '{roll}: {player} is back!', sub: 'Needed 1–{need}' } } },
+    { cue: 'result', name: 'Miss', if: ['!success'], hold: 1100, text: { caption: { title: '{roll}: still knocked out', sub: 'Needed 1–{need}' } } },
+    { cue: 'back', name: 'Hold', hold: 1300 },
+  ],
+  cursed: [
+    { cue: 'start', name: 'Close-up', hold: 900, camera: { type: 'close', subject: 'actor', dist: 6.38, h: 3.45, fov: 32 },
+      text: { caption: { title: '{player} is Cursed', sub: 'No Miasma left in the pile: −1 life at the start of every turn until Miasma goes back to it.' } } },
+    { cue: 'end', name: 'Hold', hold: 1300 },
+  ],
+  bossTurn: [
+    { cue: 'stunned', name: 'Stunned', hold: 2000, camera: { type: 'close', subject: 'actor', dist: 12, h: 5.06, fov: 32 }, move: { orbit: 5.7 },
+      text: { caption: { title: '{boss} is stunned', sub: 'She loses this turn: no AI card is revealed.' } } },
+    { cue: 'reveal', name: 'Boss, slowly circled', camera: { type: 'close', subject: 'actor', dist: 12.6, h: 5.28, fov: 32 }, move: { orbit: 8 },
+      text: { caption: { title: '{boss} reveals her AI card', sub: '' } } },
+    { cue: 'revealed', name: 'Clear caption', text: { caption: { mode: 'clear' } } },
+    { cue: 'target', name: 'Over her shoulder', camera: { type: 'over', subject: 'actor', subject2: 'target', fov: 42 },
+      text: { caption: { title: '{boss} targets {target}', sub: 'The {kind} player', ms: 1800 } } },
+    { cue: 'move', name: 'Wide on the boss', camera: { type: 'close', subject: 'actor', angle: -51.6, dist: 14.4, h: 5.5, fov: 40 },
+      text: { caption: { title: '{boss} moves', sub: '{stepsText} {direction}', ms: 2200 } } },
+    { cue: 'charge', name: 'Low, circling', camera: { type: 'close', subject: 'actor', dist: 11.4, h: 2.86, aim: 0.815, fov: 30 }, move: { orbit: 17.2 },
+      text: { caption: { title: '{boss} attacks', sub: '{damageText} damage · {sides} · range {range}' } } },
+    { cue: 'blast', name: 'Wide for the rays', camera: { type: 'wide', far: 0.95, high: 1.05, fov: 42 }, move: { orbit: 2.3 } },
+    { cue: 'land', name: 'Lands', camera: { type: 'close', subject: 'actor', angle: -28.6, dist: 13.2, h: 5.72, fov: 34 }, text: { caption: { mode: 'clear' } } },
+    { cue: 'spell', name: 'Spell close-up', hold: 1100, camera: { type: 'close', subject: 'actor', dist: 10.8, h: 5.72, fov: 34 }, move: { orbit: -10.3 },
+      text: { caption: { title: '{boss} casts a spell', sub: '{spellText}' } } },
+    { cue: 'spellFocus', name: 'On the pawn hit', if: ['hitsPawn'], camera: { type: 'two', subject: 'actor', subject2: 'target', fov: 40 } },
+    { cue: 'spellFocus', name: 'Wide on the crystals', if: ['!hitsPawn', 'crystals'], camera: { type: 'wide', fov: 42 }, move: { orbit: 2.3 } },
+  ],
+  victory: [
+    { cue: 'start', name: 'The boss falls', camera: { type: 'close', subject: 'actor', dist: 13.2, h: 4.95, fov: 32 }, move: { orbit: 6.9, shake: { strength: 0.3, ms: 900 } },
+      text: { caption: { mode: 'clear' } } },
+    { cue: 'fallen', name: 'Wide', hold: 1400, camera: { type: 'wide' }, move: { in: 'glide', orbit: 3.4 } },
+  ],
+  gameOver: [
+    { cue: 'start', name: 'Low on the boss', hold: 1600, camera: { type: 'close', subject: 'actor', angle: -28.6, dist: 10.8, h: 3.08, aim: 0.889, fov: 30 }, move: { orbit: -4.6, shake: { strength: 0.2, ms: 1200 } },
+      text: { caption: { mode: 'clear' } } },
+    { cue: 'wide', name: 'Wide, high', hold: 1400, camera: { type: 'wide', high: 1.3 }, move: { in: 'glide', orbit: -2.9 } },
+  ],
+};
+// The moments in play: the defaults, then moments.json, then (on the designer's computer) an unsaved draft from the Moments tool
+const Moments = {
+  data: JSON.parse(JSON.stringify(DEFAULT_MOMENTS)), file: null, draft: null,
+  DRAFT_KEY: 'triumph.moments.draft',
+  apply() {
+    const d = JSON.parse(JSON.stringify(DEFAULT_MOMENTS));
+    for (const src of [this.file, this.draft]) if (src && src.moments) for (const [k, m] of Object.entries(src.moments)) if (MOMENT_INFO[k] && Array.isArray(m.shots)) d[k] = m.shots;
+    this.data = d;
+  },
+  async load() {
+    try { const r = await fetch('moments.json', { cache: 'no-cache' }); if (r.ok) this.file = await r.json(); } catch {}
+    try { const s = localStorage.getItem(this.DRAFT_KEY); this.draft = s ? JSON.parse(s) : null; } catch { this.draft = null; }
+    this.apply();
+  },
+  // the whole set as moments.json stores it
+  toJSON() { return { version: 1, moments: Object.fromEntries(Object.entries(this.data).map(([k, shots]) => [k, { shots }])) }; },
+};
+Moments.load();
+// {player} and friends in a shot's text
+const fillText = (s, vars) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? String(vars[k]) : m);
+/* ================================================================== */
 /*  Cinematic moments (TASKS.md): short films of what happens on the  */
 /*  board. The interface hides, black bars close in, the camera cuts  */
 /*  to close-ups and other shots of the pieces, a caption names the   */
@@ -6362,7 +6490,13 @@ const Cine = (() => {
   const UP = new THREE.Vector3(0, 1, 0);
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: SEAT_FOV, last: 0, snap: false };
   let saved = null, depth = 0, shot = null, t0 = 0, centre = new THREE.Vector3(), radius = 10, capTimer = 0;
-  const posOf = s => s.isVector3 ? s.clone() : (s.group || s).getWorldPosition(new THREE.Vector3());
+  let lock = null;                                   // a shot that doesn't follow: where its subjects stood when it began
+  const posOf = s => {
+    if (lock && lock.has(s)) return lock.get(s).clone();
+    const v = s.isVector3 ? s.clone() : (s.group || s).getWorldPosition(new THREE.Vector3());
+    if (lock) lock.set(s, v.clone());
+    return v;
+  };
   const tall = s => s === Boss || s === Boss.group ? 2.7 * MINI_R : s.isVector3 ? 0.5 : 1.35 * MINI_R;
   const flat = v => { v.y = 0; return v.lengthSq() < 1e-6 ? v.set(0, 0, 1) : v.normalize(); };
   function measure() {
@@ -6378,9 +6512,16 @@ const Cine = (() => {
   // a shot = goal(now) → { pos, look, fov }
   function goal(now) {
     const s = shot; if (!s) return null;
-    const t = (now - t0) / 1000;
-    return s.fn(t);
+    const t = (now - t0) / 1000, g = s.fn(t), m = s.mv;
+    if (m) {                                         // dolly (away from what it looks at), crane (up), zoom (lens)
+      if (m.dolly) g.pos.addScaledVector(g.pos.clone().sub(g.look).normalize(), m.dolly * t);
+      if (m.crane) g.pos.y += m.crane * t;
+      if (m.zoom) g.fov = THREE.MathUtils.clamp(g.fov + m.zoom * t, 8, 100);
+    }
+    return g;
   }
+  const D2R = Math.PI / 180;
+  const bigOf = s => s === Boss || s === Boss.group;
   const api = {
     get active() { return depth > 0; },
     name: '',
@@ -6435,49 +6576,120 @@ const Cine = (() => {
       cap.classList.toggle('show', !!(title || sub));
       if (ms) capTimer = setTimeout(() => cap.classList.remove('show'), ms);
     },
-    set(fn, cut = false) { shot = { fn }; t0 = performance.now(); cam.snap = cut; invalidate(); },
-    // close-up on a pawn / the boss / a point: from outside the board, a little to one side, low; follows it if it moves
-    close(s, o = {}) {
-      // distances are tuned per call for a pawn-sized subject; the frame is pulled back so the whole figure shows
-      const big = s === Boss, side = o.side ?? 1, k = big ? 1.2 : 1.45;
-      const dist = (o.dist ?? (big ? 10 : 5.4)) * k, h = (o.h ?? (big ? 3.6 : 2)) * (big ? 1.1 : 1.15), lookH = o.lookH ?? tall(s) * (big ? 0.5 : 0.42);
-      // from the attacker's side, else from outside the board looking in (the board and the boss fill the background)
+    // mv: { dolly, crane, zoom (per second), follow, glide (ms of the ease in when it doesn't cut) }
+    set(fn, cut = false, mv = null) {
+      lock = mv && mv.follow === false ? new Map() : null;
+      shot = { fn, mv }; t0 = performance.now(); cam.snap = cut; cam.glide = !cut && mv && mv.glide ? mv.glide : 0; cam.g0 = t0; invalidate();
+    },
+    // Shot types (units: board units, degrees, degrees per second). Left out = automatic.
+    // close-up on a pawn / the boss / a point: from outside the board (or from `from`'s side), turned `angle`, follows it
+    close(s, o = {}, mv = null) {
+      const big = bigOf(s);
+      const dist = o.dist ?? (big ? 12 : 7.83), h = o.h ?? (big ? 3.96 : 2.3), lookH = tall(s) * (o.aim ?? (big ? 0.5 : 0.42));
       const at0 = posOf(s), outward = at0.clone().sub(centre).setY(0);
       const d0 = o.from ? flat(posOf(o.from).sub(at0)) : outward.length() > R ? flat(outward) : camSide(at0);
-      const base = rotY(d0.clone(), side * (o.angle ?? 0.5));
+      const base = rotY(d0.clone(), (o.angle ?? 28.6) * D2R), orbit = (o.orbit || 0) * D2R;
       api.set(t => {
-        const at = posOf(s), d = rotY(base.clone(), (o.orbit || 0) * t);
+        const at = posOf(s), d = rotY(base.clone(), orbit * t);
         const sway = o.still ? 0 : 0.06;
         return { pos: at.clone().addScaledVector(d, dist).addScaledVector(UP, h + Math.sin(t * 1.3) * sway), look: at.clone().addScaledVector(UP, lookH), fov: o.fov ?? 34 };
-      }, o.cut ?? true);
+      }, o.cut ?? true, mv);
     },
     // two pieces in one frame, seen from the side of the line between them
-    two(a, b, o = {}) {
+    two(a, b, o = {}, mv = null) {
       const A = posOf(a), B = posOf(b), m = A.clone().add(B).multiplyScalar(0.5), ab = flat(B.clone().sub(A));
       let n = new THREE.Vector3(-ab.z, 0, ab.x); if (n.dot(camSide(m)) < 0) n.negate();
       if (o.flip) n.negate();
-      const span = A.distanceTo(B), dist = o.dist ?? Math.max(7, span * 0.95 + 4.5), h = o.h ?? dist * 0.38;
-      const lookH = Math.max(tall(a), tall(b)) * 0.45;
+      const span = A.distanceTo(B), dist = o.dist ?? Math.max(7, span * 0.95 + 4.5), h = o.h ?? dist * 0.38, orbit = (o.orbit || 0) * D2R;
+      const lookH = Math.max(tall(a), tall(b)) * (o.aim ?? 0.45);
       api.set(t => {
         const A2 = posOf(a), B2 = posOf(b), m2 = A2.add(B2).multiplyScalar(0.5);
-        return { pos: m2.clone().addScaledVector(rotY(n.clone(), (o.orbit || 0) * t), dist).addScaledVector(UP, h), look: m2.addScaledVector(UP, lookH), fov: o.fov ?? 38 };
-      }, o.cut ?? true);
+        return { pos: m2.clone().addScaledVector(rotY(n.clone(), orbit * t), dist).addScaledVector(UP, h), look: m2.addScaledVector(UP, lookH), fov: o.fov ?? 38 };
+      }, o.cut ?? true, mv);
     },
     // over the shoulder of `a`, looking at `b`
-    over(a, b, o = {}) {
+    over(a, b, o = {}, mv = null) {
       api.set(() => {
         const A = posOf(a), B = posOf(b), d = flat(B.clone().sub(A)), side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(o.side ?? 1);
-        const back = o.back ?? (a === Boss ? 5 : 3.4), h = o.h ?? tall(a) * 1.15;
-        return { pos: A.clone().addScaledVector(d, -back).addScaledVector(side, o.offset ?? 1.3).addScaledVector(UP, h), look: B.clone().addScaledVector(UP, tall(b) * 0.5), fov: o.fov ?? 40 };
-      }, o.cut ?? true);
+        const back = o.back ?? (bigOf(a) ? 5 : 3.4), h = o.h ?? tall(a) * 1.15;
+        return { pos: A.clone().addScaledVector(d, -back).addScaledVector(side, o.offset ?? 1.3).addScaledVector(UP, h), look: B.clone().addScaledVector(UP, tall(b) * (o.aim ?? 0.5)), fov: o.fov ?? 40 };
+      }, o.cut ?? true, mv);
     },
     // the whole board from a high angle, slowly turning
-    wide(o = {}) {
-      const d0 = camSide(centre);
+    wide(o = {}, mv = null) {
+      const d0 = camSide(centre), orbit = (o.orbit || 0) * D2R;
       api.set(t => {
-        const d = rotY(d0.clone(), (o.orbit ?? 0.05) * t);
+        const d = rotY(d0.clone(), orbit * t);
         return { pos: centre.clone().addScaledVector(d, radius * (o.far ?? 1.15)).addScaledVector(UP, radius * (o.high ?? 0.95)), look: centre.clone(), fov: o.fov ?? 40 };
-      }, o.cut ?? true);
+      }, o.cut ?? true, mv);
+    },
+    // a camera set by hand, in the subject's frame: z = the reference direction (outside the board, the subject's facing,
+    // toward another subject, or the board's own axes), y = up, x = to the right of z. pos / look = [x, y, z]
+    frameOf(s, ref = 'outside', other = null) {
+      const at = posOf(s); let z;
+      if (ref === 'world') z = new THREE.Vector3(0, 0, 1);
+      else if (ref === 'facing' && !s.isVector3) z = flat(new THREE.Vector3(0, 0, -1).applyQuaternion((s.group || s).getWorldQuaternion(new THREE.Quaternion())));
+      else if (ref === 'toward' && other) z = flat(posOf(other).sub(at));
+      else { const out = at.clone().sub(centre).setY(0); z = out.length() > R ? flat(out) : camSide(at); }
+      return { at, z, x: new THREE.Vector3(z.z, 0, -z.x) };
+    },
+    custom(s, o = {}, mv = null, other = null) {
+      const f0 = api.frameOf(s, o.ref, other), orbit = (o.orbit || 0) * D2R, P = o.pos || [0, 3, 8], L = o.look || [0, 1, 0];
+      api.set(t => {
+        const f = mv && mv.follow === false ? f0 : { ...f0, at: posOf(s) };
+        const z = rotY(f.z.clone(), orbit * t), x = new THREE.Vector3(z.z, 0, -z.x);
+        const put = v => f.at.clone().addScaledVector(x, v[0]).addScaledVector(UP, v[1]).addScaledVector(z, v[2]);
+        return { pos: put(P), look: put(L), fov: o.fov ?? 38 };
+      }, o.cut ?? true, mv);
+    },
+    // where the camera is now, in that frame (the Moments tool's "Use current view")
+    capture(s, ref = 'outside', other = null) {
+      const f = api.frameOf(s, ref, other), rel = v => { const d = v.clone().sub(f.at); return [d.dot(f.x), d.y, d.dot(f.z)].map(n => +n.toFixed(2)); };
+      const look = camera.position.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(camera.position.distanceTo(f.at)));
+      return { pos: rel(camera.position), look: rel(look), fov: Math.round(camera.fov) };
+    },
+    // --- data-driven shots (Moments): at each cue point of a moment, the shots whose conditions hold play in order
+    subject(k, ctx) {
+      if (k === 'boss') return Boss;
+      if (k === 'board') return centre.clone();
+      const v = ctx.subjects && ctx.subjects[k];
+      return v ?? (k === 'actor' && ctx.bossActor ? Boss : null);
+    },
+    test(conds, flags = {}) { return (conds || []).every(c => c[0] === '!' ? !flags[c.slice(1)] : !!flags[c]); },
+    shot(sh, ctx) {
+      const cm = sh.camera, m = sh.move || {}, tx = sh.text || {};
+      const vars = { boss: BOSS.name, turn: Match.turn, ...(ctx.vars || {}) };
+      if (cm && cm.type && cm.type !== 'keep') {
+        const S = api.subject(cm.subject || 'actor', ctx), S2 = cm.subject2 ? api.subject(cm.subject2, ctx) : null;
+        const from = cm.from && cm.from !== 'outside' ? api.subject(cm.from, ctx) : null;
+        const o = { ...cm, from, orbit: m.orbit || 0, cut: m.in !== 'glide' };
+        const mv = { dolly: m.dolly || 0, crane: m.crane || 0, zoom: m.zoom || 0, follow: m.follow !== false, glide: m.in === 'glide' ? (m.glide ?? 640) : 0 };
+        if (cm.type === 'wide') api.wide(o, mv);
+        else if (S) {
+          if (cm.type === 'close') api.close(S, o, mv);
+          else if (cm.type === 'custom') api.custom(S, o, mv, S2);
+          else if (S2 && cm.type === 'two') api.two(S, S2, o, mv);
+          else if (S2 && cm.type === 'over') api.over(S, S2, o, mv);
+          else api.close(S, o, mv);                   // a two-subject shot with its second subject missing: a close-up
+        }
+      }
+      if (m.shake && m.shake.strength) { const go = () => CamShake.hit(m.shake.strength, m.shake.ms ?? 400); m.shake.at ? setTimeout(go, m.shake.at) : go(); }
+      const c = tx.caption; if (c) { if (c.mode === 'clear') api.caption('', ''); else if (c.mode !== 'keep') api.caption(fillText(c.title, vars), fillText(c.sub, vars), c.ms || 0); }
+      const T = tx.title; if (T) { if (T.mode === 'clear') api.title(); else if (T.mode !== 'keep') api.title(fillText(T.big, vars), fillText(T.kicker, vars), fillText(T.sub, vars)); }
+      const F = tx.float; if (F && F.text) {
+        const S = api.subject(F.on || 'actor', ctx);
+        if (S && !S.isVector3) Fx.float(S === Boss ? Boss.top() : Pawns.top(S), fillText(F.text, vars), F.style || 'dmg', F.ms || 1600);
+      }
+    },
+    // ctx: { subjects: { actor, target, source }, vars: {…}, flags: {…} } — outside a moment it does nothing
+    async cue(moment, cue, ctx = {}) {
+      if (!depth) return;
+      const list = (Moments.data[moment] || []).filter(sh => sh.cue === cue && api.test(sh.if, ctx.flags));
+      for (const sh of list) {
+        if (!depth) return;
+        api.shot(sh, ctx);
+        if (sh.hold > 0) await wait(sh.hold);
+      }
     },
     // per frame (frame()): the camera follows the shot; true while it moves
     step(now) {
@@ -6485,7 +6697,8 @@ const Cine = (() => {
       const g = goal(now);
       if (g) {
         const dt = cam.last ? Math.min(100, now - cam.last) : 16.7; cam.last = now;
-        const kp = cam.snap ? 1 : 1 - Math.pow(0.9, dt / 16.7), kl = cam.snap ? 1 : 1 - Math.pow(0.86, dt / 16.7);
+        const gl = cam.glide && now - cam.g0 < cam.glide ? cam.glide / 4 : 0;   // easing into a shot that doesn't cut: over its glide time
+        const kp = cam.snap ? 1 : gl ? 1 - Math.exp(-dt / gl) : 1 - Math.pow(0.9, dt / 16.7), kl = cam.snap ? 1 : gl ? 1 - Math.exp(-dt / gl) : 1 - Math.pow(0.86, dt / 16.7);
         cam.snap = false;
         cam.pos.lerp(g.pos, kp); cam.look.lerp(g.look, kl); cam.fov += (g.fov - cam.fov) * (kp === 1 ? 1 : kp);
       }
@@ -6562,24 +6775,24 @@ const EndScreen = (() => {
       const me = ++run, on = () => me === run;
       Cine.begin(won ? 'victory' : 'gameOver');
       Cine.caption('', '');
+      const EC = { bossActor: true, vars: { down: Match.players.filter(p => p.dead).map(p => p.deckName).join(' and ') } };
       if (won) {
-        Cine.close(Boss, { side: 1, dist: 11, h: 4.5, fov: 32, orbit: 0.12 });
-        Sound.crack(); CamShake.hit(0.3, 900);
+        Sound.crack();
+        await Cine.cue('victory', 'start', EC);
         Fx.ring(Boss.top().setY(THICK + 0.05), '#ffe6a3', 1400);
         if (y0 == null) y0 = Boss.fig.position.y;
         await Tweens.run(1800, t => { Boss.fig.rotation.z = easeInOut(t) * 1.35; Boss.fig.position.y = y0 - easeInOut(t) * 0.25 * MINI_R; renderer.shadowMap.needsUpdate = true; });
         if (!on()) return;
         Sound.thud(1.2); Sound.purify();
         Match.players.filter(p => !p.dead && p.pawn && p.pawn.placed).forEach(p => Fx.float(Pawns.top(p.pawn), 'Victory', 'purify big', 2600));
-        Cine.wide({ orbit: 0.06, cut: false });
+        await Cine.cue('victory', 'fallen', EC);
       } else {
-        Cine.close(Boss, { side: -1, dist: 9, h: 2.8, fov: 30, lookH: 2.4 * MINI_R, orbit: -0.08 });
-        Sound.charge(1.4); CamShake.hit(0.2, 1200);
-        await wait(1600); if (!on()) return;
+        Sound.charge(1.4);
+        await Cine.cue('gameOver', 'start', EC); if (!on()) return;
         Sound.thud(1.2);
-        Cine.wide({ orbit: -0.05, high: 1.3, cut: false });
+        await Cine.cue('gameOver', 'wide', EC);
       }
-      await wait(1400); if (!on()) return;
+      if (!on()) return;
       const host = !Net.on || Net.host;
       const down = Match.players.filter(p => p.dead).map(p => p.deckName);
       el.className = won ? 'won' : 'lost';
@@ -6754,17 +6967,17 @@ const Move = {
     s.walking = true; this.placeArrows(); pw.busy = true;
     // the walk is a moment: a tracking shot following the pawn (on every computer at the same time)
     await Cine.run('playerMove', async () => {
-      Cine.close(pw, { side: -1, angle: 1.0, dist: 6.2, h: 2.8, fov: 36 });
-      Cine.caption(`${s.p.deckName} moves`, `${steps.length} step${steps.length === 1 ? '' : 's'}`);
-      await wait(350);
+      const MC = { subjects: { actor: pw }, vars: { player: s.p.deckName, steps: steps.length, stepsText: `${steps.length} step${steps.length === 1 ? '' : 's'}`, step: 0 } };
+      await Cine.cue('playerMove', 'start', MC);
       for (const [q, r] of steps) {
         if (this.st !== s) return;
+        MC.vars.step++; await Cine.cue('playerMove', 'step', MC);
         const a = pw.pos.clone(), b = Grid.hexCenter(q, r).setY(THICK);
         Pawns.faceHex(pw, q, r);
         await Pawns.hop(pw, b); pw.busy = true;
         pw.q = q; pw.r = r; s.used++; Sound.thud(0.35);
       }
-      await wait(450);
+      await Cine.cue('playerMove', 'end', MC);
     });
     if (this.st !== s) return;
     pw.busy = false; s.walking = false;

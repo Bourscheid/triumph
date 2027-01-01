@@ -173,6 +173,22 @@ The boss attack already has one. Build on it to make a shared system, then add t
   - Game over
   - Victory screen
 
+## Moment editor (design tool)
+
+A tool inside the game to adjust cinematic moments shot by shot. Host only (offline or hosting); a design tool, not part of the final game.
+
+- [x] **Moments as data**
+  The game calls a cue point at fixed places of each action (for example `playerAttack · impact`). The shots attached to it play in order. The shipped moments are the defaults; `moments.json` next to `index.html` overrides them moment by moment.
+- [ ] **Moments tool**
+  Toolbar tool with the list of moments, each moment's shots, and a shot inspector:
+  - Logic: cue point, conditions (for example "the attack hits"), hold time.
+  - Camera: close-up, two-shot, over the shoulder, wide or custom; subjects; direction; distance, height, aim and lens. "Use current view" turns the camera's position into a custom shot.
+  - Movement: cut or glide in, orbit, dolly, crane, zoom, shake, follow or lock.
+  - Text: caption, big title and floating text, with variables such as `{player}`, `{target}` (the boss's, object's or player's name), `{boss}`, `{object}`, `{damage}`.
+  - Preview a shot or a whole moment on the board.
+  - Autosave into the project folder's `moments.json` (Chrome or Edge); other browsers download the file.
+- [ ] **Later:** scrub through a moment on a timeline; move the camera when a piece blocks the view.
+
 ## Later
 
 - [ ] **Review turn order**
